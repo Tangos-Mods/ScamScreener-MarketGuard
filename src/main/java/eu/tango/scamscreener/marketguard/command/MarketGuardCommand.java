@@ -38,11 +38,7 @@ public final class MarketGuardCommand {
             }
 
             settingsOpenDelayTicks = -1;
-            //? if >=26.2 {
             client.gui.setScreen(MidnightConfig.getScreen(client.gui.screen(), MarketGuard.MOD_ID));
-            //?} else {
-            /*client.setScreen(MidnightConfig.getScreen(client.screen, MarketGuard.MOD_ID));*/
-            //?}
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {

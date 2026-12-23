@@ -1,7 +1,7 @@
-# MarketGuard 1.5.1
+# MarketGuard 1.6.0
 
-A maintenance release: updated dependencies, no changes to how the mod behaves.
+MarketGuard now runs on Minecraft 26.4.
 
-## Changed
+## Added
 
-- MarketGuard now requires Fabric Loader 0.20.1 or newer.
+- Support for Minecraft 26.4 and 26.4.1.

@@ -1,3 +1,19 @@
+## 1.6.0
+
+Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
+
+## Added
+
+- Add support for Minecraft 26.4.x (Stonecutter target `26.4.1`, `mod.mc_dep=>=26.4- <26.5-`).
+
+## Changed
+
+- Load Tango's HudLib from Modrinth Maven (`maven.modrinth:dynamic-hudlib:1.2.0+<mc>`) instead of a neighbouring `TangosHudLib` checkout. It is still embedded as Jar-in-Jar.
+- Render code follows the 26.4 signatures: `extractRenderState`, `extractWidgetRenderState` and `extractContent` no longer receive the mouse position and partial tick. `FormattedText.visit` takes a value for overlong texts.
+- Replace the `>=26.2` screen branches with one Stonecutter string replacement for `client.gui.setScreen`.
+- Update Fabric API to 0.155.5+26.1.2, 0.161.2+26.2, 0.170.0+26.3 and 0.170.1+26.4.1, and the bundled MidnightLib to 1.10.1 (`deps.midnightlib` per target).
+- Update Loom to 1.20.2, Stonecutter to 0.9.8, mod-publish-plugin to 2.2.1 and Gradle to 9.9.4. The Gradle daemon runs on Java 25 (`gradle/gradle-daemon-jvm.properties`), which Loom requires.
+
 ## 1.5.1
 
 Dependency maintenance release. Player-facing notes live in `MODRINTH.md`.

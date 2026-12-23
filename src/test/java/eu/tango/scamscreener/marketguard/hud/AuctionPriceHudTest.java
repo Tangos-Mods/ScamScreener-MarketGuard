@@ -16,7 +16,6 @@ import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -359,7 +358,7 @@ class AuctionPriceHudTest {
     }
 
     private static String ownText(Component component) {
-        return component.getContents().visit(Optional::of).orElse("");
+        return component.plainCopy().getString();
     }
 
     private static int color(ChatFormatting formatting) {

@@ -2,6 +2,7 @@ package eu.tango.scamscreener.marketguard.util;
 
 import eu.tango.scamscreener.marketguard.MarketGuard;
 import eu.tango.scamscreener.marketguard.auction.AuctionSlots;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
@@ -144,6 +145,8 @@ public class SkyBlockItemUtil {
                 (style, text) -> style.getColor() != null && !text.isBlank() && !PET_LEVEL_PREFIX.matcher(text.trim()).matches()
                         ? Optional.of(style.getColor())
                         : Optional.<TextColor>empty(),
+                //? if >=26.4
+                TextColor.fromLegacyFormat(ChatFormatting.WHITE), // returned for names with too many parts
                 Style.EMPTY
         ).orElse(null);
     }

@@ -33,10 +33,6 @@ public final class ProfitTrackerResetScreen {
     }
 
     private static void setScreen(Minecraft client, Screen screen) {
-        //? if >=26.2 {
         client.gui.setScreen(screen);
-        //?} else {
-        /*client.setScreen(screen);*/
-        //?}
     }
 }
