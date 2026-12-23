@@ -2,6 +2,7 @@ package eu.tango.scamscreener.marketguard.hud;
 
 import eu.tango.scamscreener.marketguard.MarketGuardConfig;
 import eu.tango.scamscreener.marketguard.screen.HudScreenGroup;
+import net.minecraft.client.gui.screens.ChatScreen;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +13,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 class HudCustomizationTest {
     @AfterEach
@@ -38,6 +40,13 @@ class HudCustomizationTest {
         assertTrue(HudCustomization.visible(HudCustomization.HudId.PLAYER, "Bin Auction View"));
         assertTrue(HudCustomization.visible(HudCustomization.HudId.TRADE_GUARD, "You Pankraz01"));
         assertFalse(HudCustomization.visible(HudCustomization.HudId.TRADE_GUARD, "Pankraz01's Profile"));
+    }
+
+    @Test
+    void menusAreNotTreatedAsIngame() {
+        assertFalse(HudCustomization.isMenu(null));
+        assertFalse(HudCustomization.isMenu(mock(ChatScreen.class)));
+        assertTrue(HudCustomization.isMenu(mock(HudEditorScreen.class)));
     }
 
     @Test

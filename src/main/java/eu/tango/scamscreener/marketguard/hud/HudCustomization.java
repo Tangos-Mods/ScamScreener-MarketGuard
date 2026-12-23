@@ -2,10 +2,15 @@ package eu.tango.scamscreener.marketguard.hud;
 
 import eu.midnightdust.lib.config.MidnightConfigListWidget;
 import eu.midnightdust.lib.config.MidnightConfigScreen;
+import eu.tango.scamscreener.marketguard.MarketGuard;
 import eu.tango.scamscreener.marketguard.MarketGuardConfig;
 import eu.tango.scamscreener.marketguard.screen.HudScreenGroup;
+import eu.tango.tangosHudLib.api.HudLibrary;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -51,7 +56,17 @@ public final class HudCustomization {
     }
 
     public static boolean visibleOnCurrentScreen(HudId hud) {
-        return visible(hud, currentScreenTitle);
+        Minecraft client = Minecraft.getInstance();
+        String title = currentScreenTitle;
+        if (title == null && isMenu(client.gui.screen()) && !HudLibrary.isEditing(MarketGuard.MOD_ID)) {
+            return false;
+        }
+        return visible(hud, title);
+    }
+
+    /** HudLib draws on top of every screen, so an ingame HUD would cover the buttons of settings and other menus. */
+    static boolean isMenu(Screen screen) {
+        return screen != null && !(screen instanceof ChatScreen);
     }
 
     public static List<String> rows(HudId hud) {
