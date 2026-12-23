@@ -882,6 +882,10 @@ public final class ProfitTracker {
         }
 
         TrackedAuctionPosition position = findTrackedAuctionPosition(profile.trackedAuctionPositions, itemId, itemName);
+        if (position == null && itemId != null && itemId.endsWith("+100")) {
+            // a pet that reached its max level after the purchase
+            position = findTrackedAuctionPosition(profile.trackedAuctionPositions, itemId.replace("+100", ""), itemName);
+        }
         if (position == null) {
             return false;
         }
@@ -937,7 +941,7 @@ public final class ProfitTracker {
                 if (refundedOrder == null || order.createdAtMs > refundedOrder.createdAtMs) {
                     refundedOrder = order;
                 }
-            } else if (unrefundedOrder == null || order.createdAtMs > unrefundedOrder.createdAtMs) {
+            } else if (unrefundedOrder == null || order.quotedTotalCoins <= unrefundedOrder.quotedTotalCoins) {
                 unrefundedOrder = order;
             }
         }
@@ -976,7 +980,7 @@ public final class ProfitTracker {
 
     private static boolean matchesItem(String leftItemId, String leftItemName, String rightItemId, String rightItemName) {
         if (!isMissing(leftItemId) && !isMissing(rightItemId)) {
-            return leftItemId.replace("+100", "").equals(rightItemId.replace("+100", "")); // same pet before and after max level
+            return leftItemId.equals(rightItemId);
         }
 
         String leftName = normalizeName(leftItemName);

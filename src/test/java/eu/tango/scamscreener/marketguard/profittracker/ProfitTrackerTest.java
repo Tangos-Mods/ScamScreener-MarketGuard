@@ -335,6 +335,21 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void cancellingTwoIdenticalBuyOrdersRefundsBoth(@TempDir Path tempDir) throws InterruptedException {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String coins : new String[]{"100,000", "101,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Diamond for " + coins + " coins."));
+            Thread.sleep(5); // the orders need different creation times
+        }
+        for (String coins : new String[]{"100,000", "101,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(0.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
     void bazaarInstantSellCreditsTheShownTotal(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
@@ -534,6 +549,21 @@ class ProfitTrackerTest {
         ));
 
         assertEquals(4_850_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
+    }
+
+    @Test
+    void maxLevelPetIsMatchedWithItsOwnPurchaseBeforeALowLevelOne(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4", "[Lvl 1] Griffin", 10_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 1] Griffin for 10,000,000 coins!"));
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 14_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 100] Griffin for 14,000,000 coins!"));
+        ProfitTracker.rememberAuctionListingForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 15_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionSale("orange", "You collected 15,000,000 coins from selling [Lvl 100] Griffin to [VIP+] Foo in an auction!"));
+
+        assertEquals(1_000_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
     }
 
     @Test

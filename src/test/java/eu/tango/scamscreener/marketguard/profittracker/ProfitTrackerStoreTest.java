@@ -164,7 +164,7 @@ class ProfitTrackerStoreTest {
     }
 
     @Test
-    void dropsSellOffersOlderThanFourteenDaysButKeepsBuyOrders(@TempDir Path tempDir) {
+    void dropsUnfilledSellOffersOlderThanFourteenDaysButKeepsBuyOrders(@TempDir Path tempDir) {
         long now = System.currentTimeMillis();
         long fifteenDaysAgo = now - 15L * 24 * 60 * 60 * 1000;
         ProfitTrackerState state = new ProfitTrackerState();
@@ -172,10 +172,13 @@ class ProfitTrackerStoreTest {
         profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.SELL_ORDER, "OLD_OFFER", "Old Offer", 64, 1.0, fifteenDaysAgo));
         profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.SELL_ORDER, "NEW_OFFER", "New Offer", 64, 1.0, now));
         profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.BUY_ORDER, "OLD_ORDER", "Old Order", 64, 1.0, fifteenDaysAgo));
+        PendingBazaarOrder filledOffer = new PendingBazaarOrder(BazaarTradeKind.SELL_ORDER, "FILLED_OFFER", "Filled Offer", 64, 1.0, fifteenDaysAgo);
+        filledOffer.filled = true;
+        profile.pendingBazaarOrders.add(filledOffer);
 
         assertTrue(ProfitTrackerStore.save(tempDir.resolve("profit_tracker.json"), state));
 
-        assertEquals(List.of("NEW_OFFER", "OLD_ORDER"), profile.pendingBazaarOrders.stream().map(order -> order.itemId).toList());
+        assertEquals(List.of("NEW_OFFER", "OLD_ORDER", "FILLED_OFFER"), profile.pendingBazaarOrders.stream().map(order -> order.itemId).toList());
     }
 
     @Test

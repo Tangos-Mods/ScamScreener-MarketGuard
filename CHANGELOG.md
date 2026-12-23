@@ -14,7 +14,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Update Fabric API to 0.155.5+26.1.2, 0.161.2+26.2, 0.170.0+26.3 and 0.170.1+26.4.1, and the bundled MidnightLib to 1.10.1 (`deps.midnightlib` per target).
 - Update Loom to 1.20.2, Stonecutter to 0.9.8, mod-publish-plugin to 2.2.1 and Gradle to 9.9.4. The Gradle daemon runs on Java 25 (`gradle/gradle-daemon-jvm.properties`), which Loom requires.
 - Request the price snapshots with `Accept-Encoding: gzip`. With 6,000 Lowest BIN and 1,500 Bazaar entries a refresh drops from 1.35 MB to 0.40 MB.
-- `ProfitTrackerStore` drops pending sell offers after 14 days, like the other tracked entries. Cancelled offers stayed forever and slowed down every save (22 ms -> 5.6 ms after 60 days with 100 cancelled offers a day). Buy orders are kept, because a late claim would otherwise deduct their cost twice.
+- `ProfitTrackerStore` drops unfilled sell offers after 14 days, like the other tracked entries. Cancelled offers stayed forever and slowed down every save (22 ms -> 5.6 ms after 60 days with 100 cancelled offers a day). Buy orders and filled offers are kept, because a late claim still needs them.
 - Log price lookups in debug mode only for the clicked or viewed auction. HUD lookups wrote about 600 lines per second.
 - Bazaar and Lowest BIN snapshots share one download in `SnapshotCache`, and the six HUDs build their rows through `HudCustomization.content`.
 - Remove the unused lower warning level of `MarketRiskEvaluator`, unread record fields, test-only methods and the empty access widener.
@@ -35,7 +35,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Do not complete a trade partner name shorter than 10 characters. The cut-off names seen so far are 10 characters long.
 - Do not request a player from the API while the Player HUD is switched off for the opened screen.
 - Profit Tracker:
-  - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`.
+  - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`. A refund now belongs to the cheapest order it fits, so cancelling two identical orders refunds both.
   - Count personal bank interest that is paid while the player is online.
   - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
   - Match a pet bought below level 100 with its sale at level 100.
