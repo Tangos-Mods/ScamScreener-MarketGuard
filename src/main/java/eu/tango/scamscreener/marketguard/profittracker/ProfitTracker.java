@@ -41,6 +41,7 @@ public final class ProfitTracker {
     private static final Pattern BAZAAR_BUY_ORDER_SETUP = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?buy\\s+order\\s+setup!\\s*([0-9,]+)x\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\.?$");
     private static final Pattern BAZAAR_BUY_ORDER_CANCELLED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?cancelled!\\s*refunded\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\s+from\\s+cancelling\\s+buy\\s+order!?$");
     private static final Pattern BAZAAR_ORDER_FILLED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?your\\s+(buy order|sell offer|sell order)\\s+for\\s+(.+?)\\s+was\\s+(?:(?:completely|fully)\\s+)?(?:filled|fulfilled).*$");
+    private static final Pattern BAZAAR_ORDER_FLIPPED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?order\\s+flipped!\\s*([0-9,]+)x\\s+(.+?)\\s+for\\s+.*$");
     private static final Pattern BAZAAR_ORDER_SLOT = Pattern.compile("(?i)^(buy|sell)\\s+(.+)$");
     private static final Pattern OFFER_AMOUNT = Pattern.compile("(?i)offer amount:\\s*([0-9.,]+(?:[kmb])?)x?");
     private static final Pattern FILLED_AMOUNT = Pattern.compile("(?i)filled:\\s*([0-9.,]+(?:[kmb])?)\\s*/");
@@ -254,7 +255,6 @@ public final class ProfitTracker {
 
     static void resetForTests() {
         synchronized (LOCK) {
-            initialized = false;
             skyBlockSessionActive = false;
             state = new ProfitTrackerState();
             pendingBazaarCandidates.clear();
@@ -382,6 +382,7 @@ public final class ProfitTracker {
                 || tryHandleAllowance(profileId, message)
                 || tryHandleBazaarBuyOrderSetup(profileId, message)
                 || tryHandleBazaarBuyOrderCancellation(profileId, message)
+                || tryHandleBazaarOrderFlip(profileId, message)
                 || tryHandleBazaarInstantTrade(profileId, message, BazaarTradeKind.INSTANT_BUY)
                 || tryHandleBazaarInstantTrade(profileId, message, BazaarTradeKind.INSTANT_SELL)
                 || tryHandleBazaarClaimedBuy(profileId, message)
@@ -614,6 +615,31 @@ public final class ProfitTracker {
                 }
             }
             saveState();
+        }
+        return true;
+    }
+
+    /** "Flip Order" turns a filled buy order into a sell offer, without a claim message. */
+    static boolean tryHandleBazaarOrderFlip(String profileId, String message) {
+        Matcher matcher = BAZAAR_ORDER_FLIPPED.matcher(message);
+        if (!matcher.matches()) {
+            return false;
+        }
+
+        int quantity = parseInt(matcher.group(1));
+        String itemName = matcher.group(2).trim();
+        String itemId = BazaarData.findItemIdByName(itemName);
+        synchronized (LOCK) {
+            List<PendingBazaarOrder> orders = state.getOrCreateProfile(profileId).pendingBazaarOrders;
+            orders.stream()
+                    .filter(order -> order.kind == BazaarTradeKind.BUY_ORDER
+                            && order.quantity == quantity
+                            && matchesItem(order.itemId, order.itemName, itemId, itemName))
+                    .max(Comparator.comparingDouble(order -> order.quotedTotalCoins)) // the highest bid is filled first
+                    .ifPresent(flippedOrder -> {
+                        orders.remove(flippedOrder);
+                        saveState();
+                    });
         }
         return true;
     }

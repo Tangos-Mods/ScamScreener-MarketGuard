@@ -382,6 +382,29 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void flippedBuyOrderIsForgotten(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        for (String message : new String[]{
+                "[Bazaar] Buy Order Setup! 64x Coal for 640 coins.",
+                "[Bazaar] Buy Order Setup! 64x Coal for 704 coins.",
+                "[Bazaar] Buy Order Setup! 32x Coal for 960 coins.",
+                "[Bazaar] Buy Order Setup! 64x Diamond for 6,400 coins.",
+                "[Bazaar] Order Flipped! 64x Coal for 13.0 coins of total expected profit."
+        }) {
+            ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(Component.literal(message), false);
+        }
+
+        ProfileProfitState profile = ProfitTrackerStore.load(storePath).getProfile("74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+        assertEquals(List.of(640.0, 960.0, 6_400.0), profile.pendingBazaarOrders.stream().map(order -> order.quotedTotalCoins).toList());
+        assertEquals(-8_704.0, profile.bazaarAllTimeProfit);
+    }
+
+    @Test
     void bazaarInstantSellCreditsTheShownTotal(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
