@@ -64,6 +64,15 @@ class LowestBinDataLookupTest {
     }
 
     @Test
+    void findsItemsWithAVariantUnderTheNameOfTheApi() {
+        JsonObject snapshot = new JsonObject();
+        snapshot.add("WOOL-14", product(99.0, null, "57ad19ca639f412daee5765f87874e35"));
+        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
+
+        assertEquals(99.0, LowestBinData.lookupPriceData("WOOL:14").value());
+    }
+
+    @Test
     void readsAveragesSentAsNullLikeMissingOnes() {
         JsonObject snapshot = new JsonObject();
         JsonObject product = product(800_000_000.0, null, "57ad19ca639f412daee5765f87874e35");

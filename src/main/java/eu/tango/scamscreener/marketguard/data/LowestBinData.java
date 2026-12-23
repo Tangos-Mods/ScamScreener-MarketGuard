@@ -126,11 +126,13 @@ public final class LowestBinData {
     }
 
     private static JsonObject readProduct(JsonObject snapshot, String itemId) {
-        if (snapshot == null || !snapshot.has(itemId) || !snapshot.get(itemId).isJsonObject()) {
+        if (snapshot == null || itemId == null) {
             return null;
         }
 
-        return snapshot.getAsJsonObject(itemId);
+        // the API lists the auctions of WOOL:14 as WOOL-14
+        String key = itemId.replace(':', '-');
+        return snapshot.has(key) && snapshot.get(key).isJsonObject() ? snapshot.getAsJsonObject(key) : null;
     }
 
     private static String readAuctioneerUuid(JsonObject product) {

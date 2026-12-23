@@ -31,6 +31,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Show `Data may be outdated` (presets `profile` and `all`) when the API could not be reached for the refresh of a cached player.
 - Read price fields that the API sends as `null` like missing ones. An item without `avg7d` and `avg30d` made the lookup throw, and HudLib then switched the price HUD off until the game was restarted.
 - Recognise the cheapest BIN for stacks whose unit price is rounded.
+- Accept item ids with a variant, such as `INK_SACK:3` (Cocoa Beans) or `WOOL:14`. They counted as vanilla ids, so creating a BIN for such an item was cancelled with `Could not read Skyblock ID`, and Trade Guard had no price for it.
 - Keep the shipped defaults for the reset buttons in the settings after `/marketguard reload`.
 - Say in the blacklist warning that it is about the seller of the cheapest BIN, not of the opened auction.
 - Do not complete a trade partner name shorter than 10 characters. The cut-off names seen so far are 10 characters long.

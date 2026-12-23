@@ -44,6 +44,17 @@ class SkyBlockItemUtilTest {
     }
 
     @Test
+    void getSkyblockIdKeepsItemsWithAVariantButNoVanillaIds() {
+        CompoundTag cocoaBeans = new CompoundTag();
+        cocoaBeans.putString("id", "INK_SACK:3");
+        CompoundTag vanilla = new CompoundTag();
+        vanilla.putString("id", "minecraft:cocoa_beans");
+
+        assertEquals("INK_SACK:3", SkyBlockItemUtil.getSkyblockId(cocoaBeans, "Cocoa Beans"));
+        assertNull(SkyBlockItemUtil.getSkyblockId(vanilla, "Cocoa Beans"));
+    }
+
+    @Test
     void getDisplayNameUsesThirdTooltipLineForAuctionPlaceholder() {
         assertEquals(
                 "Egg Pile",

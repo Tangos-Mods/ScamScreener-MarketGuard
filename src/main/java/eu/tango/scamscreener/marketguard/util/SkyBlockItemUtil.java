@@ -269,8 +269,9 @@ public class SkyBlockItemUtil {
         return tier;
     }
 
+    /** Not every colon is a namespace: variants have one as well, e.g. INK_SACK:3 for Cocoa Beans. */
     private static boolean isSkyBlockId(@Nullable String id) {
-        return id != null && !id.isBlank() && !id.contains(":");
+        return id != null && !id.isBlank() && !id.startsWith("minecraft:");
     }
 
 }
