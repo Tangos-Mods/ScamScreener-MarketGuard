@@ -13,7 +13,7 @@ MarketGuard now runs on Minecraft 26.4.
 ## Fixed
 
 - The Profit Tracker no longer covers buttons in the settings, the HUD editor and other menus, and it disappears when you switch to another Hypixel game.
-- Profit Tracker: repeated Buy Orders, bank interest while you are online, pets levelled to 100 and purchases confirmed through a price warning are now counted correctly. It also works when another mod shortens coin amounts in chat.
+- Profit Tracker: repeated and cancelled Buy Orders, bank interest while you are online, pets levelled to 100 and purchases confirmed through a price warning are now counted correctly. It also works when another mod shortens coin amounts in chat.
 - Prices keep updating after a connection problem. Before, they could stay outdated until you restarted the game.
 - Clicking fast no longer skips one step of the price protection.
 - `/marketguard playerhud <player>` shows its card again.

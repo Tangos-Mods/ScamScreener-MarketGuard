@@ -21,6 +21,7 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -507,7 +508,7 @@ public final class ProfitTracker {
         String itemId = BazaarData.findItemIdByName(itemName);
         synchronized (LOCK) {
             ProfileProfitState profile = state.getOrCreateProfile(profileId);
-            PendingBazaarOrder order = findPendingBazaarOrder(profile.pendingBazaarOrders, BazaarTradeKind.BUY_ORDER, itemId, itemName);
+            PendingBazaarOrder order = findClaimedBuyOrder(profile.pendingBazaarOrders, itemId, itemName, totalCoins / quantity);
             boolean purchaseCostRecorded = false;
             if (order != null) {
                 itemId = order.itemId;
@@ -909,6 +910,14 @@ public final class ProfitTracker {
             }
         }
         return best;
+    }
+
+    private static PendingBazaarOrder findClaimedBuyOrder(List<PendingBazaarOrder> orders, String itemId, String itemName, double unitPrice) {
+        return orders.stream()
+                .filter(order -> order.kind == BazaarTradeKind.BUY_ORDER && matchesItem(order.itemId, order.itemName, itemId, itemName))
+                // in the Bazaar's price steps of 0.1, so that the oldest of equally priced orders wins
+                .min(Comparator.comparingLong(order -> Math.round(Math.abs(order.quotedTotalCoins / order.quantity - unitPrice) * 10)))
+                .orElse(null);
     }
 
     private static PendingBazaarOrder findPendingBazaarOrderByQuantity(

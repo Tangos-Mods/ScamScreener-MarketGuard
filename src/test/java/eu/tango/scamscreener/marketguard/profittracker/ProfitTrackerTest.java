@@ -350,6 +350,38 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void claimIsBookedOnTheBuyOrderWithItsUnitPriceSoBothRefundsCount(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String coins : new String[]{"7,168,000", "7,175,168"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 71,680x Enchanted Coal for " + coins + " coins."));
+        }
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy(
+                "orange",
+                "[Bazaar] Claimed 35,840x Enchanted Coal worth 3,587,584 coins bought for 100.1 each!"
+        ));
+        for (String coins : new String[]{"3,587,584", "7,168,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(-3_587_584.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void claimIsBookedOnTheOldestOfTwoBuyOrdersWithTheSameUnitPrice(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Coal for 6,323.2 coins."));
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed 42x Enchanted Coal worth 4,149.6 coins bought for 98.8 each!"));
+        assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Coal for 6,323.2 coins."));
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed 22x Enchanted Coal worth 2,173.6 coins bought for 98.8 each!"));
+
+        assertEquals(List.of(64), ProfitTrackerStore.load(storePath).getProfile("orange").pendingBazaarOrders.stream().map(order -> order.quantity).toList());
+    }
+
+    @Test
     void bazaarInstantSellCreditsTheShownTotal(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());

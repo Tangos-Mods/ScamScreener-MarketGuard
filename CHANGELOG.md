@@ -37,6 +37,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Do not request a player from the API while the Player HUD is switched off for the opened screen.
 - Profit Tracker:
   - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`. A refund now belongs to the cheapest order it fits, so cancelling two identical orders refunds both.
+  - Book a claim on the Buy Order whose unit price is closest, not on the oldest one of the item. With two open orders at different prices, the refund of a cancelled one could be skipped.
   - Count personal bank interest that is paid while the player is online.
   - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
   - Match a pet bought below level 100 with its sale at level 100.
