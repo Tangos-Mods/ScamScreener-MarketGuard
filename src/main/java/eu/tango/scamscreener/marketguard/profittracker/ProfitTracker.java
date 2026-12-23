@@ -612,6 +612,7 @@ public final class ProfitTracker {
                     profile.pendingBazaarOrders.remove(order);
                 } else {
                     order.refundRecorded = true;
+                    order.refundedCoins = refundedCoins;
                 }
             }
             saveState();
@@ -973,8 +974,8 @@ public final class ProfitTracker {
                 continue;
             }
             if (order.refundRecorded) {
-                if (refundedOrder == null || order.createdAtMs > refundedOrder.createdAtMs) {
-                    refundedOrder = order;
+                if (Math.abs(order.refundedCoins - refundedCoins) < 0.005) {
+                    refundedOrder = order; // the same line again
                 }
             } else if (unrefundedOrder == null || order.quotedTotalCoins <= unrefundedOrder.quotedTotalCoins) {
                 unrefundedOrder = order;

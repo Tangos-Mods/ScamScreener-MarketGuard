@@ -382,6 +382,24 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void refundOneCoinAboveTheRestDoesNotHideTheNextRefund(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String order : new String[]{"31,854x Enchanted Coal for 3,137,619", "38,005x Enchanted Coal for 3,846,106"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! " + order + " coins."));
+        }
+        for (String claim : new String[]{"4,968x Enchanted Coal worth 489,348", "14,951x Enchanted Coal worth 1,472,674"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed " + claim + " coins bought for 98.5 each!"));
+        }
+        // whole coins: 1,175,597 are left of the first order
+        for (String coins : new String[]{"1,175,598", "3,846,106"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(-1_962_021.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
     void flippedBuyOrderIsForgotten(@TempDir Path tempDir) {
         Path storePath = tempDir.resolve("profit_tracker.json");
         ProfitTracker.setStorePathForTests(storePath);

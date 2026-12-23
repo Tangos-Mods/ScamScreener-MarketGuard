@@ -9,6 +9,7 @@ final class PendingBazaarOrder {
     boolean filled;
     boolean purchaseCostRecorded;
     boolean refundRecorded;
+    double refundedCoins;
     long createdAtMs;
 
     PendingBazaarOrder() {}

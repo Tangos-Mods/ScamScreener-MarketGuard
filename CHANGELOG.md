@@ -38,6 +38,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Profit Tracker:
   - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`. A refund now belongs to the cheapest order it fits, so cancelling two identical orders refunds both.
   - Book a claim on the Buy Order whose unit price is closest, not on the oldest one of the item. With two open orders at different prices, the refund of a cancelled one could be skipped.
+  - Skip a refund only when an order was already refunded with the same amount. With amounts rounded to whole coins, a refund could end up on the wrong order, and the refund of that order was then skipped.
   - Forget a Buy Order after `Flip Order`. Each flip left an entry in the profit file for good, which slowed down every save.
   - Count personal bank interest that is paid while the player is online.
   - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
