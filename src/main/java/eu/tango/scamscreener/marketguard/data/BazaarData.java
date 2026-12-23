@@ -46,15 +46,6 @@ public final class BazaarData {
     public static LookupResult lookupProduct(String itemId) {
         SnapshotCache.View cacheView = CACHE.view();
         Product value = readProduct(cacheView.snapshot(), itemId);
-        MarketGuard.debug(
-                "Bazaar lookup itemId='{}' hasSnapshot={} found={} stale={} loading={} refreshFailed={}",
-                itemId,
-                cacheView.snapshot() != null,
-                value != null,
-                cacheView.stale(),
-                cacheView.loading(),
-                cacheView.refreshFailed()
-        );
         return new LookupResult(value, cacheView.stale(), cacheView.loading(), cacheView.refreshFailed());
     }
 
@@ -75,11 +66,12 @@ public final class BazaarData {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(URL))
                 .header("User-Agent", MarketGuard.userAgent())
+                .header("Accept-Encoding", "gzip")
                 .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();
 
-        return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return CLIENT.sendAsync(request, SnapshotDataUtil.gzipBodyHandler())
                 .thenApply(response -> {
                     long durationMs = System.currentTimeMillis() - startedAt;
                     MarketGuard.debug(

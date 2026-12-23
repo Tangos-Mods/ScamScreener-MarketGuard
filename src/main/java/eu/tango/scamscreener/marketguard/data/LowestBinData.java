@@ -69,18 +69,21 @@ public final class LowestBinData {
         Double average7d = readPositiveAverage(product, "avg7d");
         Double average30d = readPositiveAverage(product, "avg30d");
 
-        MarketGuard.debug(
-                "Lowest BIN lookup itemId='{}' hasSnapshot={} lowestBin={} lowestBinCount={} average7d={} average30d={} stale={} loading={} refreshFailed={}",
-                itemId,
-                cacheView.snapshot() != null,
-                value,
-                lowestBinCount,
-                average7d,
-                average30d,
-                cacheView.stale(),
-                cacheView.loading(),
-                cacheView.refreshFailed()
-        );
+        // the HUDs look prices up every tick; only log the clicked or viewed auction
+        if (notifyAuctioneer) {
+            MarketGuard.debug(
+                    "Lowest BIN lookup itemId='{}' hasSnapshot={} lowestBin={} lowestBinCount={} average7d={} average30d={} stale={} loading={} refreshFailed={}",
+                    itemId,
+                    cacheView.snapshot() != null,
+                    value,
+                    lowestBinCount,
+                    average7d,
+                    average30d,
+                    cacheView.stale(),
+                    cacheView.loading(),
+                    cacheView.refreshFailed()
+            );
+        }
         return new LookupResult(value, lowestBinCount, average7d, average30d, cacheView.stale(), cacheView.loading(), cacheView.refreshFailed());
     }
 
@@ -135,11 +138,12 @@ public final class LowestBinData {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(URL))
                 .header("User-Agent", MarketGuard.userAgent())
+                .header("Accept-Encoding", "gzip")
                 .timeout(REQUEST_TIMEOUT)
                 .GET()
                 .build();
 
-        return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return CLIENT.sendAsync(request, SnapshotDataUtil.gzipBodyHandler())
                 .thenApply(response -> {
                     long durationMs = System.currentTimeMillis() - startedAt;
                     MarketGuard.debug(

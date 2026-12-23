@@ -164,6 +164,21 @@ class ProfitTrackerStoreTest {
     }
 
     @Test
+    void dropsSellOffersOlderThanFourteenDaysButKeepsBuyOrders(@TempDir Path tempDir) {
+        long now = System.currentTimeMillis();
+        long fifteenDaysAgo = now - 15L * 24 * 60 * 60 * 1000;
+        ProfitTrackerState state = new ProfitTrackerState();
+        ProfileProfitState profile = state.getOrCreateProfile("orange");
+        profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.SELL_ORDER, "OLD_OFFER", "Old Offer", 64, 1.0, fifteenDaysAgo));
+        profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.SELL_ORDER, "NEW_OFFER", "New Offer", 64, 1.0, now));
+        profile.pendingBazaarOrders.add(new PendingBazaarOrder(BazaarTradeKind.BUY_ORDER, "OLD_ORDER", "Old Order", 64, 1.0, fifteenDaysAgo));
+
+        assertTrue(ProfitTrackerStore.save(tempDir.resolve("profit_tracker.json"), state));
+
+        assertEquals(List.of("NEW_OFFER", "OLD_ORDER"), profile.pendingBazaarOrders.stream().map(order -> order.itemId).toList());
+    }
+
+    @Test
     void brokenStoreFallsBackToEmptyState(@TempDir Path tempDir) throws Exception {
         Path storePath = tempDir.resolve("profit_tracker.json");
         Files.writeString(storePath, "{broken");

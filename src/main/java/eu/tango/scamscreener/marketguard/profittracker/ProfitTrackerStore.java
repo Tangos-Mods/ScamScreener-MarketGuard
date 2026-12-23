@@ -107,6 +107,8 @@ final class ProfitTrackerStore {
     private static void dropExpiredEntries(ProfitTrackerState state) {
         long cutoff = System.currentTimeMillis() - TRACKED_ENTRY_MAX_AGE_MS;
         for (ProfileProfitState profile : state.profiles.values()) {
+            // a dropped buy order would have its cost deducted a second time when it is claimed later
+            profile.pendingBazaarOrders.removeIf(order -> order.kind == BazaarTradeKind.SELL_ORDER && order.createdAtMs < cutoff);
             profile.pendingAuctionListings.removeIf(listing -> listing.createdAtMs < cutoff);
             profile.trackedBazaarPositions.removeIf(position -> position.acquiredAtMs < cutoff);
             profile.trackedAuctionPositions.removeIf(position -> position.purchasedAtMs < cutoff);
