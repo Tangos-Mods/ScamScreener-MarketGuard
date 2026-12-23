@@ -221,7 +221,8 @@ public abstract class AuctionHouseMixin {
     }
 
     private void showPlayerHudIfAvailable(AbstractContainerScreen<?> screen, String title) {
-        if (marketguard$playerHudShown) {
+        // show() sends the player name to the API, so skip it while the HUD is switched off for this screen.
+        if (marketguard$playerHudShown || !HudCustomization.visible(HudCustomization.HudId.PLAYER, title)) {
             return;
         }
 

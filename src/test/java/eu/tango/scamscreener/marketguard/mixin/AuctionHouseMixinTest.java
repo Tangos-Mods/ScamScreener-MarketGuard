@@ -1,10 +1,13 @@
 package eu.tango.scamscreener.marketguard.mixin;
 
+import eu.tango.scamscreener.marketguard.MarketGuardConfig;
+import eu.tango.scamscreener.marketguard.hud.PlayerHud;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 import org.spongepowered.asm.mixin.injection.Inject;
 
 import java.lang.invoke.MethodType;
@@ -17,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockStatic;
 
 class AuctionHouseMixinTest {
 
@@ -99,6 +103,26 @@ class AuctionHouseMixinTest {
         assertTrue((boolean) changed.invoke(mixin, ItemStack.EMPTY));
         assertFalse((boolean) changed.invoke(mixin, ItemStack.EMPTY));
         assertTrue((boolean) changed.invoke(mixin, (Object) null));
+    }
+
+    @Test
+    void playerIsOnlyRequestedWhenThePlayerHudIsShownOnTheScreen() throws Exception {
+        AuctionHouseMixin mixin = new AuctionHouseMixin() {};
+        Method show = AuctionHouseMixin.class.getDeclaredMethod("showPlayerHudIfAvailable", AbstractContainerScreen.class, String.class);
+        show.setAccessible(true);
+        List<String> configuredScreens = MarketGuardConfig.playerHudScreens;
+
+        try (MockedStatic<PlayerHud> playerHud = mockStatic(PlayerHud.class)) {
+            MarketGuardConfig.playerHudScreens = List.of("trade");
+            show.invoke(mixin, null, "Pankraz01's Profile");
+            playerHud.verifyNoInteractions();
+
+            MarketGuardConfig.playerHudScreens = List.of("profile");
+            show.invoke(mixin, null, "Pankraz01's Profile");
+            playerHud.verify(() -> PlayerHud.show("Pankraz01", null));
+        } finally {
+            MarketGuardConfig.playerHudScreens = configuredScreens;
+        }
     }
 
     private static Object invoke(String methodName, Object... args) throws Exception {
