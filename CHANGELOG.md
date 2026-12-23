@@ -13,6 +13,34 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Replace the `>=26.2` screen branches with one Stonecutter string replacement for `client.gui.setScreen`.
 - Update Fabric API to 0.155.5+26.1.2, 0.161.2+26.2, 0.170.0+26.3 and 0.170.1+26.4.1, and the bundled MidnightLib to 1.10.1 (`deps.midnightlib` per target).
 - Update Loom to 1.20.2, Stonecutter to 0.9.8, mod-publish-plugin to 2.2.1 and Gradle to 9.9.4. The Gradle daemon runs on Java 25 (`gradle/gradle-daemon-jvm.properties`), which Loom requires.
+- Request the price snapshots with `Accept-Encoding: gzip`. With 6,000 Lowest BIN and 1,500 Bazaar entries a refresh drops from 1.35 MB to 0.40 MB.
+- `ProfitTrackerStore` drops pending sell offers after 14 days, like the other tracked entries. Cancelled offers stayed forever and slowed down every save (22 ms -> 5.6 ms after 60 days with 100 cancelled offers a day). Buy orders are kept, because a late claim would otherwise deduct their cost twice.
+- Log price lookups in debug mode only for the clicked or viewed auction. HUD lookups wrote about 600 lines per second.
+- Bazaar and Lowest BIN snapshots share one download in `SnapshotCache`, and the six HUDs build their rows through `HudCustomization.content`.
+- Remove the unused lower warning level of `MarketRiskEvaluator`, unread record fields, test-only methods and the empty access widener.
+
+## Fixed
+
+- Keep ingame HUDs hidden while a menu is open. HudLib draws above every screen, so the Profit Tracker covered the buttons of the settings, the HUD editor and the reset confirmation.
+- Give up a price download that stalls after the response headers (30 s, player requests 20 s). `HttpRequest.timeout` only covers the headers, so a dead connection blocked every further refresh until the game was restarted.
+- Count the `PICKUP_ALL` of a fast double click no longer as a separate click. The protection gave way after three clicks instead of four.
+- Show the card of `/marketguard playerhud` with the default screens. The Player HUD no longer has an `Ingame` toggle, because outside of containers only the command fills the card.
+- Rebuild the row lists of the HUD editor after a preset change. Dragging a stale row duplicated it.
+- Draw the drop frame in the HUD editor at the size of its list.
+- Read the local ScamScreener blacklist when a cached player is shown instead of keeping the result for 60 seconds.
+- Show `Data may be outdated` when the refresh of a cached player failed.
+- Recognise the cheapest BIN for stacks whose unit price is rounded.
+- Keep the shipped defaults for the reset buttons in the settings after `/marketguard reload`.
+- Say in the blacklist warning that it is about the seller of the cheapest BIN, not of the opened auction.
+- Do not complete a trade partner name shorter than 10 characters. The cut-off names seen so far are 10 characters long.
+- Do not request a player from the API while the Player HUD is switched off for the opened screen.
+- Profit Tracker:
+  - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`.
+  - Count personal bank interest that is paid while the player is online.
+  - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
+  - Match a pet bought below level 100 with its sale at level 100.
+  - Remember a purchase or listing that is confirmed through the price warning.
+  - End the SkyBlock session when `/locraw` reports another Hypixel game, so the HUD disappears there.
 
 ## 1.5.1
 
