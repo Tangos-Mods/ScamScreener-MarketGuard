@@ -53,13 +53,13 @@ public final class BazaarData {
         }
 
         JsonObject product = snapshot.getAsJsonObject(itemId);
-        if (!product.has("buy") || !product.has("sell")) {
+        if (isMissing(product, "buy") || isMissing(product, "sell")) {
             return null;
         }
 
-        String itemName = product.has("item_name") ? product.get("item_name").getAsString() : itemId;
+        String itemName = readItemName(product);
         return new Product(
-                itemName,
+                itemName == null ? itemId : itemName,
                 product.get("buy").getAsDouble(),
                 product.get("sell").getAsDouble(),
                 readNonNegativeLong(product, "buyVolume"),
@@ -70,7 +70,7 @@ public final class BazaarData {
     }
 
     private static Long readNonNegativeLong(JsonObject product, String field) {
-        if (!product.has(field) || product.get(field).isJsonNull()) {
+        if (isMissing(product, field)) {
             return null;
         }
 
@@ -83,11 +83,11 @@ public final class BazaarData {
     }
 
     private static String readItemName(JsonObject product) {
-        if (product == null || !product.has("item_name")) {
-            return null;
-        }
+        return isMissing(product, "item_name") ? null : product.get("item_name").getAsString();
+    }
 
-        return product.get("item_name").getAsString();
+    private static boolean isMissing(JsonObject product, String field) {
+        return !product.has(field) || product.get(field).isJsonNull();
     }
 
     static SnapshotCache cache() {

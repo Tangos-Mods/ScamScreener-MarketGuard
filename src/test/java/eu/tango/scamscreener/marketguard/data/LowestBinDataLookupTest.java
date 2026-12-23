@@ -1,5 +1,6 @@
 package eu.tango.scamscreener.marketguard.data;
 
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import eu.tango.scamscreener.marketguard.compat.ScamScreenerBlacklistCompat;
 import org.junit.jupiter.api.AfterEach;
@@ -10,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
@@ -59,6 +61,22 @@ class LowestBinDataLookupTest {
 
         assertEquals(4_687.5, result.value());
         assertEquals(64, result.lowestBinCount());
+    }
+
+    @Test
+    void readsAveragesSentAsNullLikeMissingOnes() {
+        JsonObject snapshot = new JsonObject();
+        JsonObject product = product(800_000_000.0, null, "57ad19ca639f412daee5765f87874e35");
+        product.add("avg7d", JsonNull.INSTANCE);
+        product.add("avg30d", JsonNull.INSTANCE);
+        snapshot.add("PHOENIX", product);
+        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
+
+        LowestBinData.LookupResult result = LowestBinData.lookupPriceData("PHOENIX");
+
+        assertEquals(800_000_000.0, result.value());
+        assertNull(result.average7d());
+        assertNull(result.average30d());
     }
 
     @Test

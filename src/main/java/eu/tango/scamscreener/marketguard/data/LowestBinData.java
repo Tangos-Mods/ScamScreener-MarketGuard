@@ -117,7 +117,7 @@ public final class LowestBinData {
     }
 
     private static Double readPositiveAverage(JsonObject product, String field) {
-        if (product == null || !product.has(field)) {
+        if (product == null || !product.has(field) || product.get(field).isJsonNull()) {
             return null;
         }
 
