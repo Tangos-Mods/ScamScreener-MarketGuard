@@ -15,6 +15,8 @@ import eu.tango.scamscreener.marketguard.screen.HypixelScreens;
 import eu.tango.scamscreener.marketguard.util.SkyBlockItemUtil;
 import eu.tango.scamscreener.marketguard.events.AuctionInteractEvent;
 import net.minecraft.client.Minecraft;
+//? if >=26.4
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -65,12 +67,23 @@ public abstract class AuctionHouseMixin {
     }
 
     @Inject(
-            method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            //? if >=26.4 {
+            method = "slotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            //?} else {
+            /*method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            *///?}
             at = @At("HEAD"),
             cancellable = true
     )
-    private void cancelClicksOnCustomInventories(Slot slot, int slotId, int button, ContainerInput actionType, CallbackInfo ci) {
+    //? if >=26.4 {
+    private void cancelClicksOnCustomInventories(SlotWidget slotWidget, int clickedSlotId, int button, ContainerInput actionType, CallbackInfo ci) {
+        if (slotWidget == null) return;
+        Slot slot = slotWidget.slot();
+        int slotId = slot.index; // vanilla sends this instead of the parameter
+    //?} else {
+    /*private void cancelClicksOnCustomInventories(Slot slot, int slotId, int button, ContainerInput actionType, CallbackInfo ci) {
         if (slot == null) return;
+    *///?}
 
         Minecraft mc = Minecraft.getInstance();
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>)(Object)this;

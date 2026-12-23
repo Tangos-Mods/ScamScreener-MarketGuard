@@ -1,10 +1,12 @@
 package eu.tango.scamscreener.marketguard.mixin;
 
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.spongepowered.asm.mixin.injection.Inject;
 
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
@@ -20,6 +22,25 @@ class AuctionHouseMixinTest {
     @AfterEach
     void clearPendingState() throws Exception {
         invoke("clearBinPurchaseFlowState");
+    }
+
+    /** A renamed target only fails when the game starts, so check the names against the Minecraft version under test. */
+    @Test
+    void everyInjectionTargetExists() {
+        List<String> targets = Arrays.stream(AbstractContainerScreen.class.getDeclaredMethods())
+                .map(method -> method.getName()
+                        + MethodType.methodType(method.getReturnType(), method.getParameterTypes()).toMethodDescriptorString())
+                .toList();
+
+        for (Method handler : AuctionHouseMixin.class.getDeclaredMethods()) {
+            Inject inject = handler.getAnnotation(Inject.class);
+            if (inject == null) {
+                continue;
+            }
+            for (String wanted : inject.method()) {
+                assertTrue(targets.stream().anyMatch(target -> target.equals(wanted) || target.startsWith(wanted + "(")), wanted);
+            }
+        }
     }
 
     @Test
