@@ -117,7 +117,10 @@ public abstract class AuctionHouseMixin {
                 rememberPendingConfirmPurchaseItemId(context.getAuctionItemId());
             }
         }
-        if (consumeBypass()) return;
+        if (consumeBypass()) {
+            if (context != null) ProfitTracker.onAuctionInteract(context);
+            return;
+        }
 
         if (context == null) return;
         AuctionInteractEvent.EVENT.invoker().onInteract(context);

@@ -1,5 +1,7 @@
 package eu.tango.scamscreener.marketguard.profittracker;
 
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -73,6 +75,10 @@ class ProfitTrackerTest {
                 "orange",
                 "You have just received 6,789.5 coins as interest in your co-op bank account!"
         ));
+        assertTrue(ProfitTracker.tryHandleInterest(
+                "raspberry", "You have just received 12,345 coins as interest in your personal bank account!"
+        ));
+        assertEquals(12_345.0, ProfitTracker.getInterestAllTimeProfit("raspberry"));
         assertFalse(ProfitTracker.tryHandleInterest("orange", "You received 100 coins!"));
         assertEquals(19_134.5, ProfitTracker.getInterestAllTimeProfit("orange"));
     }
@@ -296,6 +302,39 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void everyBuyOrderSetupDeductsItsCostEvenWhileAnIdenticalOrderIsStillRemembered(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        // "Flip Order" closes the buy order without a claim message
+        for (int flip = 0; flip < 3; flip++) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup(
+                    "orange",
+                    "[Bazaar] Buy Order Setup! 64x Enchanted Diamond for 100,000 coins."
+            ));
+            assertTrue(ProfitTracker.tryHandleBazaarClaimedSale(
+                    "orange",
+                    "[Bazaar] Claimed 110,000 coins from selling 64x Enchanted Diamond at 1,736.1 each!"
+            ));
+        }
+        assertEquals(30_000.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void twoIdenticalOpenBuyOrdersAreBothDeducted(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (int order = 0; order < 2; order++) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup(
+                    "orange",
+                    "[Bazaar] Buy Order Setup! 71,680x Gold Ingot for 64,512 coins."
+            ));
+        }
+        assertEquals(-129_024.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
     void bazaarInstantSellCreditsTheShownTotal(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
@@ -329,6 +368,22 @@ class ProfitTrackerTest {
         ));
 
         assertEquals(-169.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void readsChatBeforeOtherModsRewriteIt(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        // Fabric's order for one system message; SkyHanni's "Shorten Coin Amounts" rewrites it in MODIFY_GAME
+        ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(Component.literal(
+                "[Bazaar] Claimed 24x Nessie Shard worth 4,848,000 coins bought for 202,000 each!"), false);
+        ClientReceiveMessageEvents.GAME.invoker().onReceiveGameMessage(Component.literal(
+                "[Bazaar] Claimed 24x Nessie Shard worth 4.8M coins bought for 202k each!"), false);
+
+        assertEquals(-4_848_000.0, ProfitTracker.getBazaarAllTimeProfit("74ff3103-1a88-46d5-8841-1e2a6610d0eb"));
     }
 
     @Test
@@ -463,6 +518,22 @@ class ProfitTrackerTest {
                 "You collected 300,000 coins from selling Easter Egg Minion Skin in an auction!"
         ));
         assertEquals(50_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
+    }
+
+    @Test
+    void petLevelledToOneHundredStillMatchesItsPurchase(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4", "[Lvl 1] Griffin", 10_000_000.0);
+        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "GRIFFIN;4", 10_000_000.0));
+        ProfitTracker.rememberAuctionListingForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 15_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionSale(
+                "orange",
+                "You collected 14,850,000 coins from selling [Lvl 100] Griffin to [VIP+] Foo in an auction!"
+        ));
+
+        assertEquals(4_850_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
     }
 
     @Test

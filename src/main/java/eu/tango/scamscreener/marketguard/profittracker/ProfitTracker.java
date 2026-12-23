@@ -48,7 +48,7 @@ public final class ProfitTracker {
     private static final Pattern AUCTION_SOLD = Pattern.compile("(?i)(?:\\[auction]\\s*)?.*bought your\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!?$");
     private static final Pattern AUCTION_COLLECTED_SALE = Pattern.compile("(?i)(?:\\[auction]\\s*)?you collected\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\s+from\\s+selling\\s+(.+?)(?:\\s+to\\s+.+?)?\\s+in\\s+an\\s+auction!?$");
     private static final Pattern MINION_PAYOUT = Pattern.compile("(?i)^you received\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!$");
-    private static final Pattern PERSONAL_BANK_INTEREST = Pattern.compile("(?i)^since you've been away you earned\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your personal bank account!$");
+    private static final Pattern PERSONAL_BANK_INTEREST = Pattern.compile("(?i)^(?:since you've been away you earned|you have just received)\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your personal bank account!$");
     private static final Pattern COOP_BANK_INTEREST = Pattern.compile("(?i)^you have just received\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your co-op bank account!$");
     private static final Pattern ALLOWANCE = Pattern.compile("(?i)^allowance!\\s+you earned\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!$");
     private static final String SKYBLOCK_WELCOME_MESSAGE = "Welcome to Hypixel SkyBlock!";
@@ -74,7 +74,11 @@ public final class ProfitTracker {
             state = ProfitTrackerStore.load(storePath);
         }
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> handleGameMessage(message.getString(), overlay));
+        // ALLOW_GAME sees the original text; other mods may shorten coin amounts before GAME
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            handleGameMessage(message.getString(), overlay);
+            return true;
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearEphemeralState());
     }
 
@@ -116,6 +120,12 @@ public final class ProfitTracker {
     public static boolean isSkyBlockSessionActive() {
         synchronized (LOCK) {
             return skyBlockSessionActive;
+        }
+    }
+
+    public static void endSkyBlockSession() {
+        synchronized (LOCK) {
+            skyBlockSessionActive = false;
         }
     }
 
@@ -589,7 +599,7 @@ public final class ProfitTracker {
                     itemName,
                     quantity
             );
-            if (order == null) {
+            if (order == null || order.purchaseCostRecorded) {
                 order = new PendingBazaarOrder(
                         BazaarTradeKind.BUY_ORDER,
                         itemId,
@@ -997,7 +1007,7 @@ public final class ProfitTracker {
 
     private static boolean matchesItem(String leftItemId, String leftItemName, String rightItemId, String rightItemName) {
         if (!isMissing(leftItemId) && !isMissing(rightItemId)) {
-            return leftItemId.equals(rightItemId);
+            return leftItemId.replace("+100", "").equals(rightItemId.replace("+100", "")); // same pet before and after max level
         }
 
         String leftName = normalizeName(leftItemName);
