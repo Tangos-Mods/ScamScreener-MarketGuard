@@ -143,4 +143,4 @@ Wenn Spieler **mehrere benannte, speicherbare Layouts** erstellen und zwischen i
 
 ## Jar-in-Jar-Einbindung
 
-MarketGuard lädt HudLib als `maven.modrinth:dynamic-hudlib:1.2.0+<Minecraft-Version>` und bettet es mit Loom unter `META-INF/jars/` ein. Fabric API bleibt eine externe Pflicht-Abhängigkeit und wird nicht eingebettet.
+MarketGuard lädt HudLib als `maven.modrinth:dynamic-hudlib:27.1+<Minecraft-Version>` und bettet es mit Loom unter `META-INF/jars/` ein. Fabric API bleibt eine externe Pflicht-Abhängigkeit und wird nicht eingebettet.

@@ -86,7 +86,7 @@ repositories {
 
 dependencies {
     val scamscreenerVersion = "2.2.0+26.1"
-    val hudLibVersion = "1.2.0+${sc.current.version}"
+    val hudLibVersion = "27.1+${sc.current.version}"
     val midnightLibVersion = property("deps.midnightlib")
 
     // deps.minecraft lets a target build against a pre-release until the final version is published.

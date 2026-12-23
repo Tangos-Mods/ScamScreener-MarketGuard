@@ -1,4 +1,4 @@
-# MarketGuard 1.6.0
+# MarketGuard 27.1
 
 MarketGuard now runs on Minecraft 26.4.
 
@@ -8,6 +8,7 @@ MarketGuard now runs on Minecraft 26.4.
 
 ## Improved
 
+- Version numbers now follow year and patch: `27.1` is the release after `1.5.1`.
 - Price updates are downloaded compressed and use less data.
 
 ## Fixed
