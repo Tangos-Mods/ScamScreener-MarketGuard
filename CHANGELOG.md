@@ -29,6 +29,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Rebuild the row lists of the HUD editor after a preset change. Dragging a stale row duplicated it.
 - Draw the drop frame in the HUD editor at the size of its list.
 - Read the local ScamScreener blacklist when a cached player is shown instead of keeping the result for 60 seconds.
+- Show the ScamScreener row only for players with a known UUID. Trade Check said `Not on your blacklist` when the player could not be looked up.
 - Show `Data may be outdated` (presets `profile` and `all`) when the API could not be reached for the refresh of a cached player.
 - Read price fields that the API sends as `null` like missing ones. An item without `avg7d` and `avg30d` made the lookup throw, and HudLib then switched the price HUD off until the game was restarted.
 - Recognise the cheapest BIN for stacks whose unit price is rounded.

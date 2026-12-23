@@ -19,6 +19,7 @@ MarketGuard now runs on Minecraft 26.4.
 - Clicking fast no longer skips one step of the price protection.
 - `/marketguard playerhud <player>` shows its card again.
 - Trade Check shows changes to your blacklist the next time it opens. Before, it could take a minute.
+- Trade Check no longer says "Not on your blacklist" when the player could not be looked up.
 - The Player HUD profiles `Profile` and `All` mark player data as outdated when the server cannot be reached.
 - The blacklist warning in the auction house now says that it is about the seller of the cheapest BIN.
 - The cheapest stack of an item is now recognised as the cheapest BIN.

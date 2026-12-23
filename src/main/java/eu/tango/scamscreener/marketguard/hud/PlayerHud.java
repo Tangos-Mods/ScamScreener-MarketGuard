@@ -389,8 +389,8 @@ public final class PlayerHud {
         if (uuid != null) {
             lines.put("seen", seenLine(uuid));
             lines.put("uuid", Component.literal("UUID: " + uuid).withStyle(ChatFormatting.DARK_GRAY));
+            addScamScreener(lines, blacklisted);
         }
-        addScamScreener(lines, blacklisted);
 
         String statusMessage = statusMessage(text(player, "status", "unavailable"));
         if (statusMessage != null) {
