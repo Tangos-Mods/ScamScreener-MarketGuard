@@ -55,6 +55,7 @@ public final class PlayerHud {
     private static final DateTimeFormatter FIRST_JOIN_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final AtomicLong REQUEST_ID = new AtomicLong();
     private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // a stalled HTTP/2 connection would block all later requests
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private static volatile View view = View.hidden();

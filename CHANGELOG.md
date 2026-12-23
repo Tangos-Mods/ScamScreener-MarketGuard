@@ -22,13 +22,13 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 ## Fixed
 
 - Keep ingame HUDs hidden while a menu is open. HudLib draws above every screen, so the Profit Tracker covered the buttons of the settings, the HUD editor and the reset confirmation.
-- Give up a price download that stalls after the response headers (30 s, player requests 20 s). `HttpRequest.timeout` only covers the headers, so a dead connection blocked every further refresh until the game was restarted.
+- Give up a price download that stalls after the response headers (30 s, player requests 20 s). `HttpRequest.timeout` only covers the headers, so a dead connection blocked every further refresh until the game was restarted. The API clients use HTTP/1.1 now, because all requests share one connection with HTTP/2 and would keep using the dead one.
 - Count the `PICKUP_ALL` of a fast double click no longer as a separate click. The protection gave way after three clicks instead of four.
 - Show the card of `/marketguard playerhud` with the default screens. The Player HUD no longer has an `Ingame` toggle, because outside of containers only the command fills the card.
 - Rebuild the row lists of the HUD editor after a preset change. Dragging a stale row duplicated it.
 - Draw the drop frame in the HUD editor at the size of its list.
 - Read the local ScamScreener blacklist when a cached player is shown instead of keeping the result for 60 seconds.
-- Show `Data may be outdated` when the refresh of a cached player failed.
+- Show `Data may be outdated` (presets `profile` and `all`) when the API could not be reached for the refresh of a cached player.
 - Recognise the cheapest BIN for stacks whose unit price is rounded.
 - Keep the shipped defaults for the reset buttons in the settings after `/marketguard reload`.
 - Say in the blacklist warning that it is about the seller of the cheapest BIN, not of the opened auction.

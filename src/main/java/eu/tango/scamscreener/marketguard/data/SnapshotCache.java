@@ -17,6 +17,7 @@ import java.util.function.Function;
 
 final class SnapshotCache {
     private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // a stalled HTTP/2 connection would block all later requests
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 

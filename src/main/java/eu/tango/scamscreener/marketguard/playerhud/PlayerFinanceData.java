@@ -25,6 +25,7 @@ public final class PlayerFinanceData {
     private static final String URL = ApiEndpoint.url("/api/v1/player-finance");
     private static final long CACHE_TTL_MILLIS = 60_000L;
     private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // a stalled HTTP/2 connection would block all later requests
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private static final ConcurrentHashMap<Key, Cached> CACHE = new ConcurrentHashMap<>();
