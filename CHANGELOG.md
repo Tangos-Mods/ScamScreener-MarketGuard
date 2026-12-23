@@ -43,6 +43,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
   - Book a claim on the Buy Order whose unit price is closest, not on the oldest one of the item. With two open orders at different prices, the refund of a cancelled one could be skipped.
   - Skip a refund only when an order was already refunded with the same amount. With amounts rounded to whole coins, a refund could end up on the wrong order, and the refund of that order was then skipped.
   - Forget a Buy Order after `Flip Order`. Each flip left an entry in the profit file for good, which slowed down every save.
+  - Read only complete Hypixel lines from the chat, and skip a line that cannot be read.
   - Count personal bank interest that is paid while the player is online.
   - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
   - Match a pet bought below level 100 with its sale at level 100.

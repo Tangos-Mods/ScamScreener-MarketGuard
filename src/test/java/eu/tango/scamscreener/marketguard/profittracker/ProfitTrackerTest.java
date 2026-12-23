@@ -475,6 +475,57 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void playerChatIsNotReadAsAnAuctionSale(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        assertTrue(receiveChat("You purchased Hyperion for 1,000,000,000 coins!"));
+        for (String sender : new String[]{"[123] [MVP+] Foo", "Party > [MVP+] Foo", "Guild > Foo [Member]", "Co-op > Foo", "From [MVP+] Foo"}) {
+            assertTrue(receiveChat(sender + ": bought your Hyperion for 1 coins"));
+        }
+        assertEquals(0.0, ProfitTracker.getAuctionHouseAllTimeProfit("74ff3103-1a88-46d5-8841-1e2a6610d0eb"));
+
+        assertTrue(receiveChat("You collected 1,090,000,000 coins from selling Hyperion to [VIP+] Foo in an auction!"));
+        assertEquals(90_000_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("74ff3103-1a88-46d5-8841-1e2a6610d0eb"));
+    }
+
+    @Test
+    void playerChatAfterABazaarClickIsNotReadAsAnOrder(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        String profileId = "74ff3103-1a88-46d5-8841-1e2a6610d0eb";
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: " + profileId);
+
+        ProfitTracker.rememberBazaarClickForTests(profileId, BazaarTradeKind.BUY_ORDER, "COAL", "Coal", 64, 640.0);
+        assertTrue(receiveChat("[Bazaar] Buy Order Setup! 64x Coal for 640 coins."));
+        assertTrue(receiveChat("[123] [MVP+] Foo: order placed, wait for it"));
+        assertEquals(1, ProfitTrackerStore.load(storePath).getProfile(profileId).pendingBazaarOrders.size());
+
+        ProfitTracker.rememberBazaarClickForTests(profileId, BazaarTradeKind.SELL_ORDER, "COAL", "Coal", 64, 704.0);
+        assertTrue(receiveChat("Party > [MVP+] Foo: I created a sell offer"));
+        assertEquals(1, ProfitTrackerStore.load(storePath).getProfile(profileId).pendingBazaarOrders.size());
+        assertTrue(receiveChat("[Bazaar] Sell Offer Setup! 64x Coal for 704 coins."));
+        assertEquals(2, ProfitTrackerStore.load(storePath).getProfile(profileId).pendingBazaarOrders.size());
+    }
+
+    @Test
+    void chatLineWithoutAReadableAmountIsSkipped(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        assertTrue(receiveChat("ALLOWANCE! You earned , coins!"));
+        assertTrue(receiveChat("ALLOWANCE! You earned 50,000 coins!"));
+
+        assertEquals(50_000.0, ProfitTracker.getAllowanceAllTimeProfit("74ff3103-1a88-46d5-8841-1e2a6610d0eb"));
+    }
+
+    @Test
     void skyBlockWelcomeEnablesTheSessionUntilDisconnect() {
         assertTrue(ProfitTracker.tryStartSkyBlockSession("Welcome to Hypixel SkyBlock!"));
         assertTrue(ProfitTracker.isSkyBlockSessionActive());
@@ -704,5 +755,9 @@ class ProfitTrackerTest {
 
         assertEquals(-3_750.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
         assertTrue(ProfitTrackerStore.load(storePath).getProfile("orange").trackedBazaarPositions.isEmpty());
+    }
+
+    private static boolean receiveChat(String line) {
+        return ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(Component.literal(line), false);
     }
 }

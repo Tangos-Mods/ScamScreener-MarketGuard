@@ -47,7 +47,6 @@ public final class ProfitTracker {
     private static final Pattern FILLED_AMOUNT = Pattern.compile("(?i)filled:\\s*([0-9.,]+(?:[kmb])?)\\s*/");
     private static final Pattern PRICE_PER_UNIT = Pattern.compile("(?i)price per unit:\\s*([0-9,]+(?:\\.[0-9]+)?)\\s+coins");
     private static final Pattern AUCTION_PURCHASED = Pattern.compile("(?i)(?:\\[auction]\\s*)?you purchased\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!?$");
-    private static final Pattern AUCTION_SOLD = Pattern.compile("(?i)(?:\\[auction]\\s*)?.*bought your\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!?$");
     private static final Pattern AUCTION_COLLECTED_SALE = Pattern.compile("(?i)(?:\\[auction]\\s*)?you collected\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\s+from\\s+selling\\s+(.+?)(?:\\s+to\\s+.+?)?\\s+in\\s+an\\s+auction!?$");
     private static final Pattern MINION_PAYOUT = Pattern.compile("(?i)^you received\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!$");
     private static final Pattern PERSONAL_BANK_INTEREST = Pattern.compile("(?i)^(?:since you've been away you earned|you have just received)\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your personal bank account!$");
@@ -78,7 +77,11 @@ public final class ProfitTracker {
 
         // ALLOW_GAME sees the original text; other mods may shorten coin amounts before GAME
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-            handleGameMessage(message.getString(), overlay);
+            try {
+                handleGameMessage(message.getString(), overlay);
+            } catch (RuntimeException exception) {
+                MarketGuard.LOGGER.warn("Profit tracker could not read a chat message", exception);
+            }
             return true;
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearEphemeralState());
@@ -324,6 +327,21 @@ public final class ProfitTracker {
         }
     }
 
+    static void rememberBazaarClickForTests(
+            String profileId,
+            BazaarTradeKind kind,
+            String itemId,
+            String itemName,
+            int quantity,
+            double totalCoins
+    ) {
+        synchronized (LOCK) {
+            pendingBazaarCandidates.put(profileId, new BazaarClickCandidate(
+                    kind, itemId, itemName, quantity, totalCoins, System.currentTimeMillis()
+            ));
+        }
+    }
+
     static void rememberMinionPayoutForTests(String profileId, double heldCoins) {
         synchronized (LOCK) {
             rememberMinionPayout(profileId, heldCoins);
@@ -415,21 +433,13 @@ public final class ProfitTracker {
     }
 
     static boolean tryHandleAuctionSale(String profileId, String message) {
-        Matcher matcher = AUCTION_SOLD.matcher(message);
-        String itemName;
-        double salePrice;
-        if (matcher.matches()) {
-            itemName = matcher.group(1).trim();
-            salePrice = parsePrice(matcher.group(2));
-        } else {
-            matcher = AUCTION_COLLECTED_SALE.matcher(message);
-            if (!matcher.matches()) {
-                return false;
-            }
-            salePrice = parsePrice(matcher.group(1));
-            itemName = matcher.group(2).trim();
+        Matcher matcher = AUCTION_COLLECTED_SALE.matcher(message);
+        if (!matcher.matches()) {
+            return false;
         }
 
+        double salePrice = parsePrice(matcher.group(1));
+        String itemName = matcher.group(2).trim();
         synchronized (LOCK) {
             ProfileProfitState profile = state.getOrCreateProfile(profileId);
             PendingAuctionListing listing = findPendingAuctionListing(profile.pendingAuctionListings, null, itemName);
@@ -658,7 +668,8 @@ public final class ProfitTracker {
 
     private static boolean tryHandleBazaarOrderCreationFromMessage(String profileId, String message) {
         String lowerMessage = message.toLowerCase(Locale.ROOT);
-        if ((!lowerMessage.contains("order") && !lowerMessage.contains("offer"))
+        if (!lowerMessage.startsWith("[bazaar]")
+                || (!lowerMessage.contains("order") && !lowerMessage.contains("offer"))
                 || (!lowerMessage.contains("created") && !lowerMessage.contains("setup") && !lowerMessage.contains("placed"))) {
             return false;
         }
