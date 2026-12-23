@@ -27,7 +27,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -44,6 +43,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -96,7 +96,7 @@ public final class PlayerHud {
             }
 
             MarketGuardApi.PlayerData playerData = result.value();
-            view = View.ready(target, playerData.raw(), playerData.blacklisted(), playerData.apiStale());
+            view = View.ready(target, playerData.raw(), playerData.blacklisted(), playerData.apiStale() || result.stale());
             requestPlayerFinance(playerData.raw());
         });
     }
@@ -220,7 +220,7 @@ public final class PlayerHud {
 
     private static MarketGuardApi.CachedValue<MarketGuardApi.PlayerData> cachePlayer(Target target, PlayerResponse response) {
         JsonObject player = response.player();
-        CachedPlayer cached = new CachedPlayer(player, isLocallyBlacklisted(player), response.stale(), System.currentTimeMillis());
+        CachedPlayer cached = new CachedPlayer(player, response.stale(), System.currentTimeMillis());
         String uuid = text(player, "uuid", null);
         if (uuid != null) {
             RESOLVED_UUIDS.put(normalizePlayerKey(target.player()), uuid);
@@ -239,7 +239,7 @@ public final class PlayerHud {
                 text(player, "uuid", null),
                 text(player, "name", null),
                 text(player, "status", "unavailable"),
-                cached.blacklisted(),
+                isLocallyBlacklisted(player),
                 cached.stale(),
                 player
         );
@@ -276,12 +276,10 @@ public final class PlayerHud {
                 .timeout(Duration.ofSeconds(8))
                 .method("QUERY", HttpRequest.BodyPublishers.ofString(requestBody(target)))
                 .build();
-        HttpResponse<String> response;
-        try {
-            response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException | InterruptedException exception) {
-            throw new IllegalStateException("Player API request failed", exception);
-        }
+        // the request timeout only covers the response headers, not a body that stalls afterwards
+        HttpResponse<String> response = CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .orTimeout(20, TimeUnit.SECONDS)
+                .join();
         return parsePlayerResponse(response.statusCode(), response.body());
     }
 
@@ -879,7 +877,7 @@ public final class PlayerHud {
             throw new IllegalArgumentException("player data needs a uuid");
         }
         RESOLVED_UUIDS.put(normalizePlayerKey(player), uuid);
-        CACHED_PLAYERS.put(new CacheKey(uuid, normalizeProfileId(profileId)), new CachedPlayer(playerData, false, apiStale, fetchedAt));
+        CACHED_PLAYERS.put(new CacheKey(uuid, normalizeProfileId(profileId)), new CachedPlayer(playerData, apiStale, fetchedAt));
     }
 
     static void setPlayerRequesterForTests(Function<Target, PlayerResponse> requester) {
@@ -901,7 +899,7 @@ public final class PlayerHud {
 
     private record CacheKey(String uuid, String profileId) {}
 
-    private record CachedPlayer(JsonObject player, boolean blacklisted, boolean stale, long fetchedAt) {}
+    private record CachedPlayer(JsonObject player, boolean stale, long fetchedAt) {}
 
     private record ErrorDetails(Target target, String uuid, boolean blacklisted) {}
 

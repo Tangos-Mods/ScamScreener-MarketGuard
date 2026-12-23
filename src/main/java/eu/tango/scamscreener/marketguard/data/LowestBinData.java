@@ -24,7 +24,7 @@ public final class LowestBinData {
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
-    private static final SnapshotCache CACHE = new SnapshotCache(60_000, 10_000);
+    private static final SnapshotCache CACHE = new SnapshotCache(60_000, 10_000, 30_000);
     private static volatile boolean refreshFailureNoticeShown = false;
     private static volatile String lastBlacklistNoticeKey;
 

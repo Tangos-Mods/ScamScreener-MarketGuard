@@ -168,6 +168,22 @@ class AuctionPriceHudTest {
     }
 
     @Test
+    void recognisesTheCheapestStackDespiteItsRoundedUnitPrice() {
+        for (double unitPrice : new double[]{400_000.0 / 47, 8_510.63, 8_510.64}) {
+            HudContent content = AuctionPriceHud.content(new AuctionPriceHud.View(
+                    "SHINY_ORB",
+                    "47x Shiny Orb",
+                    null,
+                    400_000.0,
+                    47,
+                    new LowestBinData.LookupResult(unitPrice, 47, null, null, false, false, false)
+            ));
+
+            assertEquals("Cheapest BIN right now", lines(content).getLast());
+        }
+    }
+
+    @Test
     void namesTheStackListingBehindThePerUnitLowestBin() {
         HudContent content = AuctionPriceHud.content(new AuctionPriceHud.View(
                 "SHINY_ORB",

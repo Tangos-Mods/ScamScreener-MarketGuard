@@ -1,6 +1,7 @@
 package eu.tango.scamscreener.marketguard.mixin;
 
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ class AuctionHouseMixinTest {
     @AfterEach
     void clearPendingState() throws Exception {
         invoke("clearBinPurchaseFlowState");
+        invoke("resetBypass");
     }
 
     /** A renamed target only fails when the game starts, so check the names against the Minecraft version under test. */
@@ -41,6 +43,17 @@ class AuctionHouseMixinTest {
                 assertTrue(targets.stream().anyMatch(target -> target.equals(wanted) || target.startsWith(wanted + "(")), wanted);
             }
         }
+    }
+
+    @Test
+    void aDoubleClickCountsOnceTowardsTheBypass() throws Exception {
+        invoke("scheduleBypass", 4);
+
+        assertEquals(false, invoke("consumeBypass", ContainerInput.PICKUP));
+        assertEquals(false, invoke("consumeBypass", ContainerInput.PICKUP_ALL));
+        assertEquals(false, invoke("consumeBypass", ContainerInput.PICKUP));
+        assertEquals(false, invoke("consumeBypass", ContainerInput.PICKUP_ALL));
+        assertEquals(true, invoke("consumeBypass", ContainerInput.PICKUP));
     }
 
     @Test
@@ -94,6 +107,10 @@ class AuctionHouseMixinTest {
             method = AuctionHouseMixin.class.getDeclaredMethod(methodName, String.class);
         } else if ("rememberLastSeenBinItemId".equals(methodName)) {
             method = AuctionHouseMixin.class.getDeclaredMethod(methodName, String.class);
+        } else if ("scheduleBypass".equals(methodName)) {
+            method = AuctionHouseMixin.class.getDeclaredMethod(methodName, int.class);
+        } else if ("consumeBypass".equals(methodName)) {
+            method = AuctionHouseMixin.class.getDeclaredMethod(methodName, ContainerInput.class);
         } else if ("resolveAuctionItemId".equals(methodName)) {
             method = AuctionHouseMixin.class.getDeclaredMethod(methodName, net.minecraft.client.gui.screens.inventory.AbstractContainerScreen.class, String.class);
         } else {

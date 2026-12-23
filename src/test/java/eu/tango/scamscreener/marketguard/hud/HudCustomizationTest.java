@@ -43,6 +43,12 @@ class HudCustomizationTest {
     }
 
     @Test
+    void playerHudCommandShowsTheCardWithoutAnOpenContainer() {
+        assertTrue(HudCustomization.visible(HudCustomization.HudId.PLAYER, null));
+        assertFalse(HudCustomization.visible(HudCustomization.HudId.PLAYER, "Large Chest"));
+    }
+
+    @Test
     void menusAreNotTreatedAsIngame() {
         assertFalse(HudCustomization.isMenu(null));
         assertFalse(HudCustomization.isMenu(mock(ChatScreen.class)));

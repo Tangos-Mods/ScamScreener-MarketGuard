@@ -127,9 +127,10 @@ public final class AuctionPriceHud {
 
             double difference = current.auctionPrice() - marketPrice;
             double differencePercentage = difference / marketPrice;
-            boolean cheapest = lowestBin.value() != null && current.auctionPrice() <= lowestBin.value() * stackCount;
+            // auctions cost whole coins, a stack price rebuilt from the per-unit price does not
+            boolean cheapest = lowestBin.value() != null && current.auctionPrice() <= Math.round(lowestBin.value() * stackCount);
             MutableComponent verdict = verdict(differencePercentage, reliable, cheapest, marketName, showsLowestBin);
-            if (difference != 0.0) {
+            if (Math.round(difference) != 0L) {
                 verdict.append(Component.literal(" (" + signedCoins(difference) + ")").withStyle(ChatFormatting.GRAY));
             }
             lines.put("advice", verdict);

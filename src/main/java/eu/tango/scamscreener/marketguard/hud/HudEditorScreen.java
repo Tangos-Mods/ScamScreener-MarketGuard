@@ -54,6 +54,9 @@ public final class HudEditorScreen extends Screen {
 
         int index = 0;
         for (HudScreenGroup group : HudScreenGroup.values()) {
+            if (hud == HudCustomization.HudId.PLAYER && group == HudScreenGroup.INGAME) {
+                continue; // ingame the card only appears on command and is always shown then
+            }
             int x = gridX + (index % columns) * (screenButtonWidth + SCREEN_BUTTON_GAP);
             int y = 42 + (index / columns) * 24;
             Button button = Button.builder(screenLabel(group), pressed -> {
@@ -150,6 +153,7 @@ public final class HudEditorScreen extends Screen {
     private void setPlayerPreset(String preset) {
         MarketGuardConfig.setPlayerHudPreset(preset);
         MarketGuardConfig.save();
+        rebuildWidgets();
     }
 
     private Button resetButton(int x, int buttonWidth) {
@@ -291,7 +295,7 @@ public final class HudEditorScreen extends Screen {
                 return;
             }
 
-            graphics.outline(getX(), getY(), getRight(), getBottom(), 0xFF55FFFF);
+            graphics.outline(getX(), getY(), getWidth(), getHeight(), 0xFF55FFFF);
             int index = editor.dropIndex(this);
             int lineY = index >= children().size()
                     ? (children().isEmpty() ? getY() + 4 : children().getLast().getContentBottom())

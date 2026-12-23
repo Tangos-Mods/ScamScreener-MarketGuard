@@ -37,4 +37,12 @@ class MessageBuilderTest {
                 MessageBuilder.buildOverbiddingMessage("FANCY_LEGGINGS;5", "Fancy Leggings", 12.34, 1234.5, 4).getString()
         );
     }
+
+    @Test
+    void blacklistMessageNamesTheSellerOfTheCheapestBin() {
+        assertEquals(
+                "[MarketGuard] The cheapest BIN is from Bob, who is on your blacklist! Be cautious!",
+                MessageBuilder.buildBlacklistedPlayerMessage("Bob").getString()
+        );
+    }
 }

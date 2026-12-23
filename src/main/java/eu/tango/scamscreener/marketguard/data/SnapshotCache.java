@@ -5,6 +5,7 @@ import eu.tango.scamscreener.marketguard.MarketGuard;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -12,6 +13,7 @@ final class SnapshotCache {
     private final Object lock = new Object();
     private final long ttlMs;
     private final long retryDelayMs;
+    private final long refreshTimeoutMs;
 
     private volatile JsonObject cachedSnapshot;
     private volatile long cacheExpiresAtMs;
@@ -20,9 +22,10 @@ final class SnapshotCache {
     private volatile long lastRefreshAttemptAtMs;
     private volatile NameIndex nameIndex;
 
-    SnapshotCache(long ttlMs, long retryDelayMs) {
+    SnapshotCache(long ttlMs, long retryDelayMs, long refreshTimeoutMs) {
         this.ttlMs = ttlMs;
         this.retryDelayMs = retryDelayMs;
+        this.refreshTimeoutMs = refreshTimeoutMs;
     }
 
     record View(JsonObject snapshot, boolean stale, boolean loading, boolean refreshFailed) {}
@@ -94,7 +97,8 @@ final class SnapshotCache {
             }
 
             lastRefreshAttemptAtMs = now;
-            CompletableFuture<JsonObject> refreshFuture = fetcher.fetch();
+            // HttpRequest.timeout only covers the response headers, not a download that stalls afterwards
+            CompletableFuture<JsonObject> refreshFuture = fetcher.fetch().orTimeout(refreshTimeoutMs, TimeUnit.MILLISECONDS);
             refreshInFlight = refreshFuture;
 
             MarketGuard.debug(

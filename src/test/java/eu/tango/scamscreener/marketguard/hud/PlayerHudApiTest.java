@@ -4,8 +4,10 @@ import com.google.gson.JsonObject;
 import eu.tango.scamscreener.marketguard.api.MarketGuardApi;
 import eu.tango.scamscreener.marketguard.api.MarketGuardApiEntrypoint;
 import eu.tango.scamscreener.marketguard.api.PlayerApiUnavailableException;
+import eu.tango.scamscreener.marketguard.compat.ScamScreenerBlacklistCompat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -19,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockStatic;
 
 class PlayerHudApiTest {
     private final MarketGuardApi api = new MarketGuardApiEntrypoint();
@@ -42,6 +45,18 @@ class PlayerHudApiTest {
         assertFalse(result.refreshFailed());
 
         assertTrue(api.lookupCachedPlayer("not-a-minecraft-uuid", null).hasValue());
+    }
+
+    @Test
+    void cachedPlayersFollowChangesOfTheLocalBlacklist() {
+        PlayerHud.setCachedPlayerForTests("Pankraz01", null, player("Pankraz01"), false, System.currentTimeMillis());
+        assertFalse(api.lookupCachedPlayer("Pankraz01", null).value().blacklisted());
+
+        try (MockedStatic<ScamScreenerBlacklistCompat> blacklist = mockStatic(ScamScreenerBlacklistCompat.class)) {
+            blacklist.when(() -> ScamScreenerBlacklistCompat.findBlacklistedPlayerName("not-a-minecraft-uuid")).thenReturn("Pankraz01");
+
+            assertTrue(api.lookupCachedPlayer("Pankraz01", null).value().blacklisted());
+        }
     }
 
     @Test

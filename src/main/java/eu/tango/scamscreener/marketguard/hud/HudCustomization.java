@@ -46,6 +46,10 @@ public final class HudCustomization {
     }
 
     public static boolean visible(HudId hud, String title) {
+        // without an open container only /marketguard playerhud can have filled the player card
+        if (hud == HudId.PLAYER && title == null) {
+            return true;
+        }
         Set<HudScreenGroup> current = HudScreenGroup.classify(title);
         for (HudScreenGroup group : current) {
             if (screens(hud).contains(group.key())) {

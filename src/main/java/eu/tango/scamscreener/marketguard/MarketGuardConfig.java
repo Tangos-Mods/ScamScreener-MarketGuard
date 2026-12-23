@@ -109,7 +109,12 @@ public final class MarketGuardConfig extends MidnightConfig {
     public MarketGuardConfig() {}
 
     public static void load() {
-        MidnightConfig.init(MarketGuard.MOD_ID, MarketGuardConfig.class);
+        MidnightConfig loaded = MidnightConfig.configInstances.get(MarketGuard.MOD_ID);
+        if (loaded == null) {
+            MidnightConfig.init(MarketGuard.MOD_ID, MarketGuardConfig.class);
+        } else {
+            loaded.loadValuesFromJson(); // init would take the current values as the defaults
+        }
         if (normalizeValues()) {
             save();
         }

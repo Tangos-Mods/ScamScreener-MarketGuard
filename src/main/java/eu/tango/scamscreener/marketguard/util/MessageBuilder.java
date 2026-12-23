@@ -105,10 +105,15 @@ public class MessageBuilder {
     }
 
     public static void blacklistedPlayer(String playerName, LocalPlayer player) {
+        player.sendSystemMessage(buildBlacklistedPlayerMessage(playerName));
+    }
+
+    // Only the seller of the Lowest BIN is checked, which is not necessarily the opened auction.
+    static MutableComponent buildBlacklistedPlayerMessage(String playerName) {
         String displayName = (playerName == null || playerName.isBlank()) ? "<unknown player>" : playerName;
-        player.sendSystemMessage(
-                PREFIX.copy().append(Component.literal(displayName + " is listed in your blacklist! Be cautious!").withStyle(ChatFormatting.YELLOW))
-        );
+        return PREFIX.copy().append(Component.literal(
+                "The cheapest BIN is from " + displayName + ", who is on your blacklist! Be cautious!"
+        ).withStyle(ChatFormatting.YELLOW));
     }
 
     static String resolveDisplayItemName(String itemDisplayName, String itemId) {

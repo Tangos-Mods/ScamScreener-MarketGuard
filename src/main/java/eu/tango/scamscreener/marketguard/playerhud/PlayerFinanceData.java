@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 public final class PlayerFinanceData {
@@ -182,7 +183,8 @@ public final class PlayerFinanceData {
                 .method("QUERY", HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
         return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> parseResponse(response.statusCode(), response.body()));
+                .thenApply(response -> parseResponse(response.statusCode(), response.body()))
+                .orTimeout(20, TimeUnit.SECONDS);
     }
 
     private static LookupResult cached(Key key, boolean loading, boolean refreshFailed) {

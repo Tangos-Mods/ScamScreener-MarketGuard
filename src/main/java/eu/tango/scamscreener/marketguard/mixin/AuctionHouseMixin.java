@@ -117,7 +117,7 @@ public abstract class AuctionHouseMixin {
                 rememberPendingConfirmPurchaseItemId(context.getAuctionItemId());
             }
         }
-        if (consumeBypass()) {
+        if (consumeBypass(actionType)) {
             if (context != null) ProfitTracker.onAuctionInteract(context);
             return;
         }
@@ -201,8 +201,9 @@ public abstract class AuctionHouseMixin {
         MarketGuard.debug("Scheduled bypass clicks={} countdown={}", clicks, bypassCountdown);
     }
 
-    private static boolean consumeBypass() {
-        if (bypassCountdown <= 0) return false;
+    private static boolean consumeBypass(ContainerInput actionType) {
+        // vanilla sends PICKUP_ALL when a double click is released, so it is not a click of its own
+        if (bypassCountdown <= 0 || actionType == ContainerInput.PICKUP_ALL) return false;
         bypassCountdown--;
         MarketGuard.debug("Consuming bypass remaining={}", bypassCountdown);
         return bypassCountdown == 0;
