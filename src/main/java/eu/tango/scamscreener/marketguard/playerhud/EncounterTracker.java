@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import eu.tango.scamscreener.marketguard.MarketGuard;
+import eu.tango.scamscreener.marketguard.profittracker.ProfitTracker;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -140,7 +141,11 @@ public final class EncounterTracker {
         synchronized (LOCK) {
             awaitingLocrawUntil = 0L;
         }
-        if (!"SKYBLOCK".equalsIgnoreCase(text(response, "gametype")) || client == null) {
+        String gameType = text(response, "gametype");
+        if (gameType != null && !"SKYBLOCK".equalsIgnoreCase(gameType)) {
+            ProfitTracker.endSkyBlockSession();
+        }
+        if (!"SKYBLOCK".equalsIgnoreCase(gameType) || client == null) {
             return true;
         }
 

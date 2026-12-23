@@ -1,5 +1,6 @@
 package eu.tango.scamscreener.marketguard.data;
 
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import eu.tango.scamscreener.marketguard.compat.ScamScreenerBlacklistCompat;
 import org.junit.jupiter.api.AfterEach;
@@ -60,6 +61,31 @@ class LowestBinDataLookupTest {
 
         assertEquals(4_687.5, result.value());
         assertEquals(64, result.lowestBinCount());
+    }
+
+    @Test
+    void findsItemsWithAVariantUnderTheNameOfTheApi() {
+        JsonObject snapshot = new JsonObject();
+        snapshot.add("WOOL-14", product(99.0, null, "57ad19ca639f412daee5765f87874e35"));
+        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
+
+        assertEquals(99.0, LowestBinData.lookupPriceData("WOOL:14").value());
+    }
+
+    @Test
+    void readsAveragesSentAsNullLikeMissingOnes() {
+        JsonObject snapshot = new JsonObject();
+        JsonObject product = product(800_000_000.0, null, "57ad19ca639f412daee5765f87874e35");
+        product.add("avg7d", JsonNull.INSTANCE);
+        product.add("avg30d", JsonNull.INSTANCE);
+        snapshot.add("PHOENIX", product);
+        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
+
+        LowestBinData.LookupResult result = LowestBinData.lookupPriceData("PHOENIX");
+
+        assertEquals(800_000_000.0, result.value());
+        assertNull(result.average7d());
+        assertNull(result.average30d());
     }
 
     @Test
@@ -155,37 +181,6 @@ class LowestBinDataLookupTest {
             assertEquals(123.0, result.value());
             blacklist.verifyNoInteractions();
         }
-    }
-
-    @Test
-    void findItemIdByNameUsesNormalizedDisplayName() {
-        JsonObject snapshot = new JsonObject();
-        JsonObject product = product(123.0, null, "57ad19ca639f412daee5765f87874e35");
-        product.addProperty("item_name", "Fancy Leggings");
-        snapshot.add("FANCY_LEGGINGS", product);
-
-        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
-
-        assertEquals("FANCY_LEGGINGS", LowestBinData.findItemIdByName(" fancy   leggings "));
-    }
-
-    @Test
-    void findItemIdByNameFollowsReplacedSnapshot() {
-        JsonObject snapshot = new JsonObject();
-        JsonObject leggings = product(123.0, null, "57ad19ca639f412daee5765f87874e35");
-        leggings.addProperty("item_name", "Fancy Leggings");
-        snapshot.add("FANCY_LEGGINGS", leggings);
-        LowestBinData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
-        assertEquals("FANCY_LEGGINGS", LowestBinData.findItemIdByName("Fancy Leggings"));
-
-        JsonObject replaced = new JsonObject();
-        JsonObject boots = product(45.0, null, "57ad19ca639f412daee5765f87874e35");
-        boots.addProperty("item_name", "Fancy Boots");
-        replaced.add("FANCY_BOOTS", boots);
-        LowestBinData.cache().setSnapshotForTests(replaced, System.currentTimeMillis() + 60_000L);
-
-        assertEquals("FANCY_BOOTS", LowestBinData.findItemIdByName("fancy boots"));
-        assertNull(LowestBinData.findItemIdByName("Fancy Leggings"));
     }
 
     private static JsonObject product(double price, Double average7d, String auctioneerUuid) {

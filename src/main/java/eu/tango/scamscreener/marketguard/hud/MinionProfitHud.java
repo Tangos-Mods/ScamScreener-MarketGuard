@@ -22,6 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class MinionProfitHud {
+    private static final String TITLE = "Minion Profit";
     private static final Pattern MINION_TITLE = Pattern.compile("(?i)^.*\\bminion\\s+[ivxlcdm]+\\s*$");
     private static final Pattern HELD_COINS = Pattern.compile("(?i)^held coins:\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(?:coins)?$");
     private static final int HELD_COINS_SLOT = 28;
@@ -89,10 +90,7 @@ public final class MinionProfitHud {
 
     static HudContent content(View current, BazaarProfit.Summary summary) {
         if (!current.visible()) {
-            return HudContent.builder()
-                    .line(Component.literal("Minion Profit"))
-                    .visible(false)
-                    .build();
+            return HudCustomization.hiddenContent(TITLE);
         }
 
         Map<String, Component> lines = new LinkedHashMap<>();
@@ -118,13 +116,7 @@ public final class MinionProfitHud {
         if (summary.stale()) {
             lines.put("stale", Component.literal("Prices may be outdated").withStyle(ChatFormatting.YELLOW));
         }
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.MINION_PROFIT)) {
-            Component line = lines.get(id);
-            if (line != null) { content.line(line); added = true; }
-        }
-        return added ? content.build() : HudContent.builder().line(Component.literal("Minion Profit")).visible(false).build();
+        return HudCustomization.content(HudCustomization.HudId.MINION_PROFIT, TITLE, lines);
     }
 
     private static String coins(double value) {
@@ -184,7 +176,7 @@ public final class MinionProfitHud {
                 return content(view, BazaarProfit.Summary.empty());
             }
             if (!HudCustomization.visibleOnCurrentScreen(HudCustomization.HudId.MINION_PROFIT)) {
-                return HudContent.builder().line(Component.literal("Minion Profit")).visible(false).build();
+                return HudCustomization.hiddenContent(TITLE);
             }
             View current = view;
             return content(current, BazaarProfit.summarize(current.items(), BazaarData::lookupProduct));

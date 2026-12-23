@@ -15,6 +15,8 @@ import eu.tango.scamscreener.marketguard.screen.HypixelScreens;
 import eu.tango.scamscreener.marketguard.util.SkyBlockItemUtil;
 import eu.tango.scamscreener.marketguard.events.AuctionInteractEvent;
 import net.minecraft.client.Minecraft;
+//? if >=26.4
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -65,12 +67,23 @@ public abstract class AuctionHouseMixin {
     }
 
     @Inject(
-            method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            //? if >=26.4 {
+            method = "slotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            //?} else {
+            /*method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V",
+            *///?}
             at = @At("HEAD"),
             cancellable = true
     )
-    private void cancelClicksOnCustomInventories(Slot slot, int slotId, int button, ContainerInput actionType, CallbackInfo ci) {
+    //? if >=26.4 {
+    private void cancelClicksOnCustomInventories(SlotWidget slotWidget, int clickedSlotId, int button, ContainerInput actionType, CallbackInfo ci) {
+        if (slotWidget == null) return;
+        Slot slot = slotWidget.slot();
+        int slotId = slot.index; // vanilla sends this instead of the parameter
+    //?} else {
+    /*private void cancelClicksOnCustomInventories(Slot slot, int slotId, int button, ContainerInput actionType, CallbackInfo ci) {
         if (slot == null) return;
+    *///?}
 
         Minecraft mc = Minecraft.getInstance();
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>)(Object)this;
@@ -84,7 +97,6 @@ public abstract class AuctionHouseMixin {
                     sh,
                     slot,
                     slotId,
-                    button,
                     actionType,
                     AuctionHouseMixin::scheduleBypass,
                     () -> bypassCountdown
@@ -104,7 +116,10 @@ public abstract class AuctionHouseMixin {
                 rememberPendingConfirmPurchaseItemId(context.getAuctionItemId());
             }
         }
-        if (consumeBypass()) return;
+        if (consumeBypass(actionType)) {
+            if (context != null) ProfitTracker.onAuctionInteract(context);
+            return;
+        }
 
         if (context == null) return;
         AuctionInteractEvent.EVENT.invoker().onInteract(context);
@@ -185,8 +200,9 @@ public abstract class AuctionHouseMixin {
         MarketGuard.debug("Scheduled bypass clicks={} countdown={}", clicks, bypassCountdown);
     }
 
-    private static boolean consumeBypass() {
-        if (bypassCountdown <= 0) return false;
+    private static boolean consumeBypass(ContainerInput actionType) {
+        // vanilla sends PICKUP_ALL when a double click is released, so it is not a click of its own
+        if (bypassCountdown <= 0 || actionType == ContainerInput.PICKUP_ALL) return false;
         bypassCountdown--;
         MarketGuard.debug("Consuming bypass remaining={}", bypassCountdown);
         return bypassCountdown == 0;
@@ -204,7 +220,8 @@ public abstract class AuctionHouseMixin {
     }
 
     private void showPlayerHudIfAvailable(AbstractContainerScreen<?> screen, String title) {
-        if (marketguard$playerHudShown) {
+        // show() sends the player name to the API, so skip it while the HUD is switched off for this screen.
+        if (marketguard$playerHudShown || !HudCustomization.visible(HudCustomization.HudId.PLAYER, title)) {
             return;
         }
 

@@ -41,11 +41,7 @@ public final class HudEditorScreen extends Screen {
 
     public static void open(Screen parent, HudCustomization.HudId hud) {
         Minecraft client = Minecraft.getInstance();
-        //? if >=26.2 {
         client.gui.setScreen(new HudEditorScreen(parent, hud));
-        //?} else {
-        /*client.setScreen(new HudEditorScreen(parent, hud));*/
-        //?}
     }
 
     @Override
@@ -58,6 +54,9 @@ public final class HudEditorScreen extends Screen {
 
         int index = 0;
         for (HudScreenGroup group : HudScreenGroup.values()) {
+            if (hud == HudCustomization.HudId.PLAYER && group == HudScreenGroup.INGAME) {
+                continue; // ingame the card only appears on command and is always shown then
+            }
             int x = gridX + (index % columns) * (screenButtonWidth + SCREEN_BUTTON_GAP);
             int y = 42 + (index / columns) * 24;
             Button button = Button.builder(screenLabel(group), pressed -> {
@@ -113,8 +112,13 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //? if >=26.4 {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    *///?}
         graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
         graphics.centeredText(font, Component.translatable("marketguard.hud.screens"), width / 2, 29, 0xFFAAAAAA);
         graphics.centeredText(font, Component.translatable("marketguard.hud.rows.drag_columns"), width / 2, rowsTop - 31, 0xFFAAAAAA);
@@ -126,11 +130,7 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public void onClose() {
-        //? if >=26.2 {
         minecraft.gui.setScreen(parent);
-        //?} else {
-        /*minecraft.setScreen(parent);*/
-        //?}
     }
 
     @Override
@@ -153,6 +153,7 @@ public final class HudEditorScreen extends Screen {
     private void setPlayerPreset(String preset) {
         MarketGuardConfig.setPlayerHudPreset(preset);
         MarketGuardConfig.save();
+        rebuildWidgets();
     }
 
     private Button resetButton(int x, int buttonWidth) {
@@ -279,8 +280,13 @@ public final class HudEditorScreen extends Screen {
         }
 
         @Override
-        public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        //? if >=26.4 {
+        public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            super.extractWidgetRenderState(graphics);
+        //?} else {
+        /*public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+        *///?}
             if (children().isEmpty()) {
                 graphics.centeredText(minecraft.font, Component.translatable("marketguard.hud.drop_here"),
                         getX() + getWidth() / 2, getY() + 12, 0xFF777777);
@@ -289,7 +295,7 @@ public final class HudEditorScreen extends Screen {
                 return;
             }
 
-            graphics.outline(getX(), getY(), getRight(), getBottom(), 0xFF55FFFF);
+            graphics.outline(getX(), getY(), getWidth(), getHeight(), 0xFF55FFFF);
             int index = editor.dropIndex(this);
             int lineY = index >= children().size()
                     ? (children().isEmpty() ? getY() + 4 : children().getLast().getContentBottom())
@@ -308,7 +314,13 @@ public final class HudEditorScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        //? if >=26.4 {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+            int mouseX = graphics.mouseX();
+            int mouseY = graphics.mouseY();
+        //?} else {
+        /*public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        *///?}
             int background = owner.editor.isDragging(this) ? 0xAA3A6680 : hovered ? 0x88444444 : 0x66000000;
             graphics.fill(getContentX(), getContentY(), getContentRight(), getContentBottom() - 2, background);
             graphics.text(Minecraft.getInstance().font, Component.literal("↕"),

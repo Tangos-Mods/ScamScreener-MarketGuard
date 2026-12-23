@@ -3,16 +3,36 @@ package eu.tango.scamscreener.marketguard.data;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonElement;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 final class SnapshotDataUtil {
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private SnapshotDataUtil() {}
+
+    /** Reads a plain or gzip-compressed body; HttpClient does not decompress by itself. */
+    static HttpResponse.BodyHandler<String> gzipBodyHandler() {
+        return response -> {
+            boolean gzip = response.headers().firstValue("Content-Encoding").orElse("").equalsIgnoreCase("gzip");
+            return HttpResponse.BodySubscribers.mapping(HttpResponse.BodySubscribers.ofByteArray(), body -> {
+                try {
+                    return new String(gzip ? new GZIPInputStream(new ByteArrayInputStream(body)).readAllBytes() : body, StandardCharsets.UTF_8);
+                } catch (IOException exception) {
+                    throw new UncheckedIOException(exception);
+                }
+            });
+        };
+    }
 
     static Map<String, String> indexItemIdsByName(JsonObject snapshot, Function<JsonObject, String> itemNameReader) {
         Map<String, String> itemIdsByName = new HashMap<>();

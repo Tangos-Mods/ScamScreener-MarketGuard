@@ -1,9 +1,13 @@
 package eu.tango.scamscreener.marketguard.playerhud;
 
+import eu.tango.scamscreener.marketguard.profittracker.ProfitTracker;
+import net.minecraft.client.Minecraft;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EncounterTrackerTest {
     private static final String LOCAL_PLAYER = "00000000-0000-0000-0000-000000000001";
@@ -125,5 +130,25 @@ class EncounterTrackerTest {
 
         assertEquals(3, EncounterTracker.timesSeen(OTHER_PLAYER));
         assertEquals("SQLite format 3\u0000", new String(Files.readAllBytes(databasePath), 0, 16, StandardCharsets.US_ASCII));
+    }
+
+    @Test
+    void anotherHypixelGameEndsTheSkyBlockSession() throws Exception {
+        assertFalse(locrawEndsTheSession("{\"server\":\"mini34B\",\"gametype\":\"SKYBLOCK\",\"mode\":\"hub\"}"));
+        assertFalse(locrawEndsTheSession("{\"server\":\"limbo\"}"));
+        assertTrue(locrawEndsTheSession("{\"server\":\"mini12A\",\"gametype\":\"BEDWARS\",\"mode\":\"EIGHT_ONE\"}"));
+    }
+
+    private static boolean locrawEndsTheSession(String response) throws Exception {
+        Method welcome = ProfitTracker.class.getDeclaredMethod("tryStartSkyBlockSession", String.class);
+        welcome.setAccessible(true);
+        welcome.invoke(null, "Welcome to Hypixel SkyBlock!");
+        Field awaiting = EncounterTracker.class.getDeclaredField("awaitingLocrawUntil");
+        awaiting.setAccessible(true);
+        awaiting.setLong(null, Long.MAX_VALUE);
+        Method handle = EncounterTracker.class.getDeclaredMethod("handleLocrawResponse", String.class, boolean.class, Minecraft.class);
+        handle.setAccessible(true);
+        assertTrue((boolean) handle.invoke(null, response, false, null));
+        return !ProfitTracker.isSkyBlockSessionActive();
     }
 }

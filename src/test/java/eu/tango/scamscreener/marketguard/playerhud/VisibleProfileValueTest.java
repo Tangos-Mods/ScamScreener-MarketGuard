@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VisibleProfileValueTest {
@@ -31,7 +30,6 @@ class VisibleProfileValueTest {
         assertEquals(3, estimate.pricedItems());
         assertEquals(3, estimate.visibleItems());
         assertEquals(0, estimate.missingItemPrices());
-        assertTrue(estimate.hasValue());
     }
 
     @Test
@@ -43,13 +41,12 @@ class VisibleProfileValueTest {
                         new VisibleProfileValue.Item("UNKNOWN", 2)
                 ),
                 itemId -> "LOW_QUALITY".equals(itemId)
-                        ? new VisibleProfileValue.ItemPrice(null, true, false, false, false)
+                        ? new VisibleProfileValue.ItemPrice(null, false, false, false)
                         : null
         );
 
         assertEquals(5_000_000.0, estimate.value());
         assertEquals(3, estimate.missingItemPrices());
-        assertEquals(1, estimate.lowQualityItemPrices());
     }
 
     @Test
@@ -57,13 +54,12 @@ class VisibleProfileValueTest {
         VisibleProfileValue.Estimate estimate = VisibleProfileValue.estimate(
                 null,
                 List.of(new VisibleProfileValue.Item("HELMET", 1)),
-                ignored -> new VisibleProfileValue.ItemPrice(1_000_000.0, false, true, true, true)
+                ignored -> new VisibleProfileValue.ItemPrice(1_000_000.0, true, true, true)
         );
 
         assertTrue(estimate.stale());
         assertTrue(estimate.loading());
         assertTrue(estimate.refreshFailed());
-        assertTrue(estimate.hasValue());
     }
 
     @Test
@@ -74,11 +70,11 @@ class VisibleProfileValueTest {
                 ignored -> price(1.0)
         );
 
-        assertFalse(estimate.hasValue());
+        assertEquals(0.0, estimate.value());
         assertEquals(1, estimate.missingItemPrices());
     }
 
     private static VisibleProfileValue.ItemPrice price(double value) {
-        return new VisibleProfileValue.ItemPrice(value, false, false, false, false);
+        return new VisibleProfileValue.ItemPrice(value, false, false, false);
     }
 }

@@ -22,7 +22,6 @@
   "mixins": [
     "mixins.marketguard.json"
   ],
-  "accessWidener": "marketguard.accesswidener",
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": "*",

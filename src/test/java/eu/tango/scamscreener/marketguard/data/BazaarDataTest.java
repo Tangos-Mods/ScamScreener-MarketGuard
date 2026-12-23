@@ -1,5 +1,6 @@
 package eu.tango.scamscreener.marketguard.data;
 
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class BazaarDataTest {
                 """
         );
 
-        JsonObject snapshot = BazaarData.parseSnapshot(response);
+        JsonObject snapshot = SnapshotCache.parseSnapshot("Bazaar", response);
 
         assertTrue(snapshot.has("ENCHANTED_BREAD"));
         JsonObject product = snapshot.getAsJsonObject("ENCHANTED_BREAD");
@@ -49,7 +50,7 @@ class BazaarDataTest {
     void rejectsResponseWithoutProductsObject() {
         HttpResponse<String> response = mockResponse(200, "{\"success\":true}");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> BazaarData.parseSnapshot(response));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> SnapshotCache.parseSnapshot("Bazaar", response));
 
         assertEquals("Bazaar response did not contain a products object", error.getMessage());
     }
@@ -58,7 +59,7 @@ class BazaarDataTest {
     void rejectsHttpErrorResponse() {
         HttpResponse<String> response = mockResponse(503, "{\"error\":\"offline\"}");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> BazaarData.parseSnapshot(response));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> SnapshotCache.parseSnapshot("Bazaar", response));
 
         assertEquals("Bazaar request failed with status 503", error.getMessage());
     }
@@ -180,6 +181,25 @@ class BazaarDataTest {
         assertNull(product.sellVolume());
         assertNull(product.buyMovingWeek());
         assertNull(product.sellMovingWeek());
+    }
+
+    @Test
+    void readsFieldsSentAsNullLikeMissingOnes() {
+        JsonObject snapshot = new JsonObject();
+        JsonObject unnamed = product("Enchanted Bread", 12.5, 10.0);
+        unnamed.add("item_name", JsonNull.INSTANCE);
+        snapshot.add("ENCHANTED_BREAD", unnamed);
+        for (String price : new String[]{"buy", "sell"}) {
+            JsonObject unpriced = product("Gold Ingot", 6.0, 5.0);
+            unpriced.add(price, JsonNull.INSTANCE);
+            snapshot.add("WITHOUT_" + price, unpriced);
+        }
+        BazaarData.cache().setSnapshotForTests(snapshot, System.currentTimeMillis() + 60_000L);
+
+        assertEquals("ENCHANTED_BREAD", BazaarData.lookupProduct("ENCHANTED_BREAD").value().itemName());
+        assertNull(BazaarData.findItemIdByName("Enchanted Bread"));
+        assertFalse(BazaarData.lookupProduct("WITHOUT_buy").hasValue());
+        assertFalse(BazaarData.lookupProduct("WITHOUT_sell").hasValue());
     }
 
     @SuppressWarnings("unchecked")

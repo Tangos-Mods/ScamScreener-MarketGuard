@@ -3,10 +3,15 @@ package eu.tango.scamscreener.marketguard;
 import eu.midnightdust.lib.config.MidnightConfig;
 import eu.tango.scamscreener.marketguard.auction.AuctionOverbidding;
 import eu.tango.scamscreener.marketguard.auction.AuctionUnderbidding;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 class MarketGuardConfigTest {
 
@@ -62,6 +70,27 @@ class MarketGuardConfigTest {
         assertEquals(70, AuctionUnderbidding.getThreshold());
         assertEquals(140, AuctionOverbidding.getThreshold());
         assertEquals(25_000L, MarketGuardConfig.getAbsoluteThreshold());
+    }
+
+    @Test
+    void reloadKeepsTheShippedDefaultsForTheResetButtons(@TempDir Path configDir) {
+        try (MockedStatic<FabricLoader> fabric = mockStatic(FabricLoader.class)) {
+            FabricLoader loader = mock(FabricLoader.class);
+            when(loader.getConfigDir()).thenReturn(configDir);
+            when(loader.getEnvironmentType()).thenReturn(EnvType.CLIENT);
+            fabric.when(FabricLoader::getInstance).thenReturn(loader);
+
+            MarketGuardConfig.load();
+            MarketGuardConfig.setUnderbiddingThreshold(50);
+            MarketGuardConfig.save();
+            MarketGuardConfig.setUnderbiddingThreshold(60);
+            MarketGuardConfig.load();
+
+            assertEquals(50, MarketGuardConfig.getUnderbiddingThreshold());
+            assertEquals(AuctionUnderbidding.DEFAULT_THRESHOLD, MidnightConfig.getDefaultValue(MarketGuard.MOD_ID, "underbiddingThreshold"));
+        } finally {
+            MidnightConfig.configInstances.remove(MarketGuard.MOD_ID);
+        }
     }
 
     @Test

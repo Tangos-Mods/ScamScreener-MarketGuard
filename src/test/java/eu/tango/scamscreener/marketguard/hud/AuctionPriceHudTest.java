@@ -16,7 +16,6 @@ import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -166,6 +165,22 @@ class AuctionPriceHudTest {
 
         assertEquals(List.of("47x Shiny Orb", "Auction: 400,000 coins (8,511 each)", "Lowest BIN: 87,037 coins (1,852 each) (avg 549,618 coins)", "360% above Lowest BIN - overpriced (+312,963 coins)"), lines(content));
         assertEquals(color(ChatFormatting.GRAY), color(content, " (8,511 each)"));
+    }
+
+    @Test
+    void recognisesTheCheapestStackDespiteItsRoundedUnitPrice() {
+        for (double unitPrice : new double[]{400_000.0 / 47, 8_510.63, 8_510.64}) {
+            HudContent content = AuctionPriceHud.content(new AuctionPriceHud.View(
+                    "SHINY_ORB",
+                    "47x Shiny Orb",
+                    null,
+                    400_000.0,
+                    47,
+                    new LowestBinData.LookupResult(unitPrice, 47, null, null, false, false, false)
+            ));
+
+            assertEquals("Cheapest BIN right now", lines(content).getLast());
+        }
     }
 
     @Test
@@ -359,7 +374,7 @@ class AuctionPriceHudTest {
     }
 
     private static String ownText(Component component) {
-        return component.getContents().visit(Optional::of).orElse("");
+        return component.plainCopy().getString();
     }
 
     private static int color(ChatFormatting formatting) {

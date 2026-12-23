@@ -34,11 +34,7 @@ public final class PlayerHudLayoutScreen extends Screen {
 
     public static void open(Screen parent) {
         Minecraft client = Minecraft.getInstance();
-        //? if >=26.2 {
         client.gui.setScreen(new PlayerHudLayoutScreen(parent));
-        //?} else {
-        /*client.setScreen(new PlayerHudLayoutScreen(parent));*/
-        //?}
     }
 
     @Override
@@ -192,8 +188,13 @@ public final class PlayerHudLayoutScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    //? if >=26.4 {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    *///?}
         graphics.centeredText(font, title, width / 2, 14, 0xFFFFFFFF);
         if (!status.getString().isEmpty()) {
             graphics.centeredText(font, status, width / 2, 174, 0xFFFFFFFF);
@@ -202,11 +203,7 @@ public final class PlayerHudLayoutScreen extends Screen {
 
     @Override
     public void onClose() {
-        //? if >=26.2 {
         minecraft.gui.setScreen(parent);
-        //?} else {
-        /*minecraft.setScreen(parent);*/
-        //?}
     }
 
     @Override
@@ -253,7 +250,11 @@ public final class PlayerHudLayoutScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        //? if >=26.4 {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+        //?} else {
+        /*public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        *///?}
             int background = hovered ? 0xAA555555 : 0xDD222222;
             graphics.fill(getContentX(), getContentY(), getContentRight(), getContentBottom() - 1, background);
             graphics.text(Minecraft.getInstance().font, Component.literal(name),

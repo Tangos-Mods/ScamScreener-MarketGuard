@@ -1,25 +1,13 @@
 package eu.tango.scamscreener.marketguard.data;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import eu.tango.scamscreener.marketguard.ApiEndpoint;
-import eu.tango.scamscreener.marketguard.MarketGuard;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 
 public final class BazaarData {
     private static final String URL = ApiEndpoint.url("/api/v1/bazaar");
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
-    private static final HttpClient CLIENT = HttpClient.newBuilder()
-            .connectTimeout(CONNECT_TIMEOUT)
-            .build();
-    private static final SnapshotCache CACHE = new SnapshotCache(60_000, 10_000);
+    private static final SnapshotCache CACHE = new SnapshotCache(60_000, 10_000, 30_000);
 
     private BazaarData() {}
 
@@ -46,15 +34,6 @@ public final class BazaarData {
     public static LookupResult lookupProduct(String itemId) {
         SnapshotCache.View cacheView = CACHE.view();
         Product value = readProduct(cacheView.snapshot(), itemId);
-        MarketGuard.debug(
-                "Bazaar lookup itemId='{}' hasSnapshot={} found={} stale={} loading={} refreshFailed={}",
-                itemId,
-                cacheView.snapshot() != null,
-                value != null,
-                cacheView.stale(),
-                cacheView.loading(),
-                cacheView.refreshFailed()
-        );
         return new LookupResult(value, cacheView.stale(), cacheView.loading(), cacheView.refreshFailed());
     }
 
@@ -63,33 +42,9 @@ public final class BazaarData {
     }
 
     public static CompletableFuture<Void> refreshAsyncIfNeeded() {
-        CACHE.refreshAsyncIfNeeded("Bazaar", BazaarData::fetchSnapshotAsync, null, null);
+        CACHE.refreshAsyncIfNeeded("Bazaar", () -> SnapshotCache.fetch("Bazaar", URL), null, null);
         CompletableFuture<JsonObject> refresh = CACHE.refreshInFlight();
         return refresh == null ? CompletableFuture.completedFuture(null) : refresh.handle((snapshot, throwable) -> null);
-    }
-
-    private static CompletableFuture<JsonObject> fetchSnapshotAsync() {
-        long startedAt = System.currentTimeMillis();
-        MarketGuard.debug("Fetching Bazaar snapshot asynchronously from {}", URL);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(URL))
-                .header("User-Agent", MarketGuard.userAgent())
-                .timeout(REQUEST_TIMEOUT)
-                .GET()
-                .build();
-
-        return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> {
-                    long durationMs = System.currentTimeMillis() - startedAt;
-                    MarketGuard.debug(
-                            "Bazaar async response status={} durationMs={} bodyLength={}",
-                            response.statusCode(),
-                            durationMs,
-                            response.body().length()
-                    );
-                    return parseSnapshot(response);
-                });
     }
 
     private static Product readProduct(JsonObject snapshot, String itemId) {
@@ -98,13 +53,13 @@ public final class BazaarData {
         }
 
         JsonObject product = snapshot.getAsJsonObject(itemId);
-        if (!product.has("buy") || !product.has("sell")) {
+        if (isMissing(product, "buy") || isMissing(product, "sell")) {
             return null;
         }
 
-        String itemName = product.has("item_name") ? product.get("item_name").getAsString() : itemId;
+        String itemName = readItemName(product);
         return new Product(
-                itemName,
+                itemName == null ? itemId : itemName,
                 product.get("buy").getAsDouble(),
                 product.get("sell").getAsDouble(),
                 readNonNegativeLong(product, "buyVolume"),
@@ -115,7 +70,7 @@ public final class BazaarData {
     }
 
     private static Long readNonNegativeLong(JsonObject product, String field) {
-        if (!product.has(field) || product.get(field).isJsonNull()) {
+        if (isMissing(product, field)) {
             return null;
         }
 
@@ -128,24 +83,11 @@ public final class BazaarData {
     }
 
     private static String readItemName(JsonObject product) {
-        if (product == null || !product.has("item_name")) {
-            return null;
-        }
-
-        return product.get("item_name").getAsString();
+        return isMissing(product, "item_name") ? null : product.get("item_name").getAsString();
     }
 
-    static JsonObject parseSnapshot(HttpResponse<String> response) {
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException("Bazaar request failed with status " + response.statusCode());
-        }
-
-        JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
-        if (!root.has("products") || !root.get("products").isJsonObject()) {
-            throw new IllegalStateException("Bazaar response did not contain a products object");
-        }
-
-        return root.getAsJsonObject("products");
+    private static boolean isMissing(JsonObject product, String field) {
+        return !product.has(field) || product.get(field).isJsonNull();
     }
 
     static SnapshotCache cache() {

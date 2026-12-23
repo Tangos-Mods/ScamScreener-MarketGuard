@@ -19,6 +19,7 @@ public final class HypixelScreens {
     private static final Pattern AUCTION_SELLER = Pattern.compile("^Seller:\\s*(?:\\[[A-Z+]+\\]\\s*)?([A-Za-z0-9_]{3,16})$");
     private static final Pattern OUTGOING_TRADE_REQUEST = Pattern.compile("^You have sent a trade request to ([A-Za-z0-9_]{3,16})\\.$");
     private static final Pattern INCOMING_TRADE_REQUEST = Pattern.compile("^([A-Za-z0-9_]{3,16}) has sent you a trade request!$");
+    private static final int CUT_OFF_NAME_LENGTH = 10;
     private static final long TRADE_REQUEST_TTL_MILLIS = 30_000L;
     private static volatile String recentTradePartner;
     private static volatile long recentTradePartnerAt;
@@ -47,6 +48,9 @@ public final class HypixelScreens {
         }
 
         String displayedName = matcher.group(1);
+        if (displayedName.length() < CUT_OFF_NAME_LENGTH) {
+            return displayedName;
+        }
         String fullName = recentTradePartner;
         if (fullName != null
                 && System.currentTimeMillis() - recentTradePartnerAt <= TRADE_REQUEST_TTL_MILLIS

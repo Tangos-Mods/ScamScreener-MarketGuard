@@ -64,4 +64,10 @@ class HypixelScreensTest {
     void ignoresNonPlayerSellerValues() {
         assertNull(HypixelScreens.auctionSeller(List.of(Component.literal("Seller: Auction House"))));
     }
+
+    @Test
+    void keepsAShortTradeNameWhenAnotherPlayerWithTheSamePrefixSentTheLastRequest() {
+        HypixelScreens.rememberTradePartner("DreamXD has sent you a trade request!");
+        assertEquals("Dream", HypixelScreens.tradePartner("You                  Dream"));
+    }
 }

@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 public final class TradeGuardHud {
+    private static final String TITLE = "Trade Guard";
     private static final int[] OWN_OFFER_SLOTS = {
             0, 1, 2, 3,
             9, 10, 11, 12,
@@ -135,7 +136,6 @@ public final class TradeGuardHud {
 
     private static SideValue value(Offer offer, Function<String, PriceQuote> prices) {
         double total = 0.0;
-        int pricedStacks = 0;
         int unpricedStacks = offer.unidentifiedStacks();
         int lowConfidenceStacks = 0;
         boolean stale = false;
@@ -156,14 +156,12 @@ public final class TradeGuardHud {
             }
 
             total += quote.value() * item.count();
-            pricedStacks++;
             if (!quote.reliable()) {
                 lowConfidenceStacks++;
             }
         }
         return new SideValue(
                 total,
-                pricedStacks,
                 unpricedStacks,
                 lowConfidenceStacks,
                 stale,
@@ -215,7 +213,7 @@ public final class TradeGuardHud {
 
     static HudContent content(View current, Evaluation evaluation) {
         if (!current.visible()) {
-            return hiddenContent();
+            return HudCustomization.hiddenContent(TITLE);
         }
 
         Map<String, Component> lines = new LinkedHashMap<>();
@@ -256,7 +254,7 @@ public final class TradeGuardHud {
                     percentage(evaluation.disadvantagePercentage())
             ).withStyle(ChatFormatting.RED));
         }
-        return build(lines);
+        return HudCustomization.content(HudCustomization.HudId.TRADE_GUARD, TITLE, lines);
     }
 
     private static Component dataStatus(Evaluation evaluation) {
@@ -284,23 +282,6 @@ public final class TradeGuardHud {
             color = ChatFormatting.GRAY;
         }
         return Component.translatable(key).withStyle(color);
-    }
-
-    private static HudContent build(Map<String, Component> lines) {
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.TRADE_GUARD)) {
-            Component line = lines.get(id);
-            if (line != null) {
-                content.line(line);
-                added = true;
-            }
-        }
-        return added ? content.build() : hiddenContent();
-    }
-
-    private static HudContent hiddenContent() {
-        return HudContent.builder().line(Component.literal("Trade Guard")).visible(false).build();
     }
 
     private static String percentage(double value) {
@@ -343,7 +324,6 @@ public final class TradeGuardHud {
 
     record SideValue(
             double total,
-            int pricedStacks,
             int unpricedStacks,
             int lowConfidenceStacks,
             boolean stale,
@@ -375,7 +355,7 @@ public final class TradeGuardHud {
             refreshPricesIfDue();
             View current = view;
             if (!current.visible() || !HudCustomization.visibleOnCurrentScreen(HudCustomization.HudId.TRADE_GUARD)) {
-                return hiddenContent();
+                return HudCustomization.hiddenContent(TITLE);
             }
             Evaluation evaluation = evaluate(
                     current.own(),

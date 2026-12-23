@@ -10,7 +10,6 @@ public final class VisibleProfileValue {
 
     public record ItemPrice(
             Double value,
-            boolean lowQuality,
             boolean stale,
             boolean loading,
             boolean refreshFailed
@@ -22,11 +21,9 @@ public final class VisibleProfileValue {
 
     public record Estimate(
             double value,
-            boolean hasValue,
             int pricedItems,
             int visibleItems,
             int missingItemPrices,
-            int lowQualityItemPrices,
             boolean stale,
             boolean loading,
             boolean refreshFailed
@@ -37,12 +34,10 @@ public final class VisibleProfileValue {
             List<Item> items,
             Function<String, ItemPrice> priceLookup
     ) {
-        boolean financeKnown = validBalance(knownFinance);
-        double value = financeKnown ? knownFinance : 0.0;
+        double value = validBalance(knownFinance) ? knownFinance : 0.0;
         int pricedItems = 0;
         int visibleItems = 0;
         int missingItemPrices = 0;
-        int lowQualityItemPrices = 0;
         boolean stale = false;
         boolean loading = false;
         boolean refreshFailed = false;
@@ -66,9 +61,6 @@ public final class VisibleProfileValue {
             double stackValue = price.usable() ? price.value() * item.count() : Double.NaN;
             if (!Double.isFinite(stackValue)) {
                 missingItemPrices += item.count();
-                if (price.lowQuality()) {
-                    lowQualityItemPrices += item.count();
-                }
                 continue;
             }
 
@@ -78,11 +70,9 @@ public final class VisibleProfileValue {
 
         return new Estimate(
                 value,
-                financeKnown || pricedItems > 0,
                 pricedItems,
                 visibleItems,
                 missingItemPrices,
-                lowQualityItemPrices,
                 stale,
                 loading,
                 refreshFailed

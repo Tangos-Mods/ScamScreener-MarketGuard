@@ -1,5 +1,7 @@
 package eu.tango.scamscreener.marketguard.profittracker;
 
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -73,6 +75,10 @@ class ProfitTrackerTest {
                 "orange",
                 "You have just received 6,789.5 coins as interest in your co-op bank account!"
         ));
+        assertTrue(ProfitTracker.tryHandleInterest(
+                "raspberry", "You have just received 12,345 coins as interest in your personal bank account!"
+        ));
+        assertEquals(12_345.0, ProfitTracker.getInterestAllTimeProfit("raspberry"));
         assertFalse(ProfitTracker.tryHandleInterest("orange", "You received 100 coins!"));
         assertEquals(19_134.5, ProfitTracker.getInterestAllTimeProfit("orange"));
     }
@@ -296,6 +302,127 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void everyBuyOrderSetupDeductsItsCostEvenWhileAnIdenticalOrderIsStillRemembered(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        // "Flip Order" closes the buy order without a claim message
+        for (int flip = 0; flip < 3; flip++) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup(
+                    "orange",
+                    "[Bazaar] Buy Order Setup! 64x Enchanted Diamond for 100,000 coins."
+            ));
+            assertTrue(ProfitTracker.tryHandleBazaarClaimedSale(
+                    "orange",
+                    "[Bazaar] Claimed 110,000 coins from selling 64x Enchanted Diamond at 1,736.1 each!"
+            ));
+        }
+        assertEquals(30_000.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void twoIdenticalOpenBuyOrdersAreBothDeducted(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (int order = 0; order < 2; order++) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup(
+                    "orange",
+                    "[Bazaar] Buy Order Setup! 71,680x Gold Ingot for 64,512 coins."
+            ));
+        }
+        assertEquals(-129_024.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void cancellingTwoIdenticalBuyOrdersRefundsBoth(@TempDir Path tempDir) throws InterruptedException {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String coins : new String[]{"100,000", "101,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Diamond for " + coins + " coins."));
+            Thread.sleep(5); // the orders need different creation times
+        }
+        for (String coins : new String[]{"100,000", "101,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(0.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void claimIsBookedOnTheBuyOrderWithItsUnitPriceSoBothRefundsCount(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String coins : new String[]{"7,168,000", "7,175,168"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 71,680x Enchanted Coal for " + coins + " coins."));
+        }
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy(
+                "orange",
+                "[Bazaar] Claimed 35,840x Enchanted Coal worth 3,587,584 coins bought for 100.1 each!"
+        ));
+        for (String coins : new String[]{"3,587,584", "7,168,000"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(-3_587_584.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void claimIsBookedOnTheOldestOfTwoBuyOrdersWithTheSameUnitPrice(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Coal for 6,323.2 coins."));
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed 42x Enchanted Coal worth 4,149.6 coins bought for 98.8 each!"));
+        assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! 64x Enchanted Coal for 6,323.2 coins."));
+        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed 22x Enchanted Coal worth 2,173.6 coins bought for 98.8 each!"));
+
+        assertEquals(List.of(64), ProfitTrackerStore.load(storePath).getProfile("orange").pendingBazaarOrders.stream().map(order -> order.quantity).toList());
+    }
+
+    @Test
+    void refundOneCoinAboveTheRestDoesNotHideTheNextRefund(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        for (String order : new String[]{"31,854x Enchanted Coal for 3,137,619", "38,005x Enchanted Coal for 3,846,106"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderSetup("orange", "[Bazaar] Buy Order Setup! " + order + " coins."));
+        }
+        for (String claim : new String[]{"4,968x Enchanted Coal worth 489,348", "14,951x Enchanted Coal worth 1,472,674"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy("orange", "[Bazaar] Claimed " + claim + " coins bought for 98.5 each!"));
+        }
+        // whole coins: 1,175,597 are left of the first order
+        for (String coins : new String[]{"1,175,598", "3,846,106"}) {
+            assertTrue(ProfitTracker.tryHandleBazaarBuyOrderCancellation("orange", "[Bazaar] Cancelled! Refunded " + coins + " coins from cancelling Buy Order!"));
+        }
+        assertEquals(-1_962_021.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void flippedBuyOrderIsForgotten(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        for (String message : new String[]{
+                "[Bazaar] Buy Order Setup! 64x Coal for 640 coins.",
+                "[Bazaar] Buy Order Setup! 64x Coal for 704 coins.",
+                "[Bazaar] Buy Order Setup! 32x Coal for 960 coins.",
+                "[Bazaar] Buy Order Setup! 64x Diamond for 6,400 coins.",
+                "[Bazaar] Order Flipped! 64x Coal for 13.0 coins of total expected profit."
+        }) {
+            ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(Component.literal(message), false);
+        }
+
+        ProfileProfitState profile = ProfitTrackerStore.load(storePath).getProfile("74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+        assertEquals(List.of(640.0, 960.0, 6_400.0), profile.pendingBazaarOrders.stream().map(order -> order.quotedTotalCoins).toList());
+        assertEquals(-8_704.0, profile.bazaarAllTimeProfit);
+    }
+
+    @Test
     void bazaarInstantSellCreditsTheShownTotal(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
@@ -329,6 +456,22 @@ class ProfitTrackerTest {
         ));
 
         assertEquals(-169.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+    }
+
+    @Test
+    void readsChatBeforeOtherModsRewriteIt(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        // Fabric's order for one system message; SkyHanni's "Shorten Coin Amounts" rewrites it in MODIFY_GAME
+        ClientReceiveMessageEvents.ALLOW_GAME.invoker().allowReceiveGameMessage(Component.literal(
+                "[Bazaar] Claimed 24x Nessie Shard worth 4,848,000 coins bought for 202,000 each!"), false);
+        ClientReceiveMessageEvents.GAME.invoker().onReceiveGameMessage(Component.literal(
+                "[Bazaar] Claimed 24x Nessie Shard worth 4.8M coins bought for 202k each!"), false);
+
+        assertEquals(-4_848_000.0, ProfitTracker.getBazaarAllTimeProfit("74ff3103-1a88-46d5-8841-1e2a6610d0eb"));
     }
 
     @Test
@@ -437,11 +580,11 @@ class ProfitTrackerTest {
         ProfitTracker.setStateForTests(new ProfitTrackerState());
 
         ProfitTracker.rememberAuctionPurchaseForTests("orange", "FANCY_LEGGINGS", "Fancy Leggings", 750_000.0);
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "FANCY_LEGGINGS", 750_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Fancy Leggings for 750,000 coins!"));
         assertEquals(0.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
 
         ProfitTracker.rememberAuctionListingForTests("orange", "FANCY_LEGGINGS", "Fancy Leggings", 950_000.0);
-        assertTrue(ProfitTracker.confirmAuctionSaleByItemId("orange", "FANCY_LEGGINGS", 950_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionSale("orange", "You collected 950,000 coins from selling Fancy Leggings in an auction!"));
         assertEquals(200_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
     }
 
@@ -453,7 +596,7 @@ class ProfitTrackerTest {
         ProfitTracker.rememberAuctionPurchaseForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 250_000.0
         );
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "EASTER_EGG_MINION_SKIN", 250_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Easter Egg Minion Skin for 250,000 coins!"));
         ProfitTracker.rememberAuctionListingForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 300_000.0
         );
@@ -466,6 +609,37 @@ class ProfitTrackerTest {
     }
 
     @Test
+    void petLevelledToOneHundredStillMatchesItsPurchase(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4", "[Lvl 1] Griffin", 10_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 1] Griffin for 10,000,000 coins!"));
+        ProfitTracker.rememberAuctionListingForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 15_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionSale(
+                "orange",
+                "You collected 14,850,000 coins from selling [Lvl 100] Griffin to [VIP+] Foo in an auction!"
+        ));
+
+        assertEquals(4_850_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
+    }
+
+    @Test
+    void maxLevelPetIsMatchedWithItsOwnPurchaseBeforeALowLevelOne(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4", "[Lvl 1] Griffin", 10_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 1] Griffin for 10,000,000 coins!"));
+        ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 14_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 100] Griffin for 14,000,000 coins!"));
+        ProfitTracker.rememberAuctionListingForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 15_000_000.0);
+        assertTrue(ProfitTracker.tryHandleAuctionSale("orange", "You collected 15,000,000 coins from selling [Lvl 100] Griffin to [VIP+] Foo in an auction!"));
+
+        assertEquals(1_000_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
+    }
+
+    @Test
     void auctionCollectedSaleMessageAllowsTheOptionalBuyer(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
@@ -473,7 +647,7 @@ class ProfitTrackerTest {
         ProfitTracker.rememberAuctionPurchaseForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 250_000.0
         );
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "EASTER_EGG_MINION_SKIN", 250_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Easter Egg Minion Skin for 250,000 coins!"));
         ProfitTracker.rememberAuctionListingForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 300_000.0
         );

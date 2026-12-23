@@ -41,7 +41,6 @@ class AuctionInteractEventTest {
                 null,
                 0,
                 null,
-                null,
                 clicks -> { },
                 () -> 0
         );
@@ -78,7 +77,7 @@ class AuctionInteractEventTest {
         when(auctionItemSlot.getItem()).thenReturn(auctionItem);
 
         AuctionInteractEvent.Context context = new AuctionInteractEvent.Context(
-                null, null, menu, buyButtonSlot, AuctionSlots.BUY_BIN_ITEM.getSlot(), null, null, clicks -> { }, () -> 0
+                null, null, menu, buyButtonSlot, AuctionSlots.BUY_BIN_ITEM.getSlot(), null, clicks -> { }, () -> 0
         );
 
         try (MockedStatic<SkyBlockItemUtil> itemUtil = mockStatic(SkyBlockItemUtil.class)) {

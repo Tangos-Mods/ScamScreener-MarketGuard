@@ -21,6 +21,7 @@ import net.minecraft.world.item.component.ItemLore;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +41,7 @@ public final class ProfitTracker {
     private static final Pattern BAZAAR_BUY_ORDER_SETUP = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?buy\\s+order\\s+setup!\\s*([0-9,]+)x\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\.?$");
     private static final Pattern BAZAAR_BUY_ORDER_CANCELLED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?cancelled!\\s*refunded\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\s+from\\s+cancelling\\s+buy\\s+order!?$");
     private static final Pattern BAZAAR_ORDER_FILLED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?your\\s+(buy order|sell offer|sell order)\\s+for\\s+(.+?)\\s+was\\s+(?:(?:completely|fully)\\s+)?(?:filled|fulfilled).*$");
+    private static final Pattern BAZAAR_ORDER_FLIPPED = Pattern.compile("(?i)(?:\\[bazaar]\\s*)?order\\s+flipped!\\s*([0-9,]+)x\\s+(.+?)\\s+for\\s+.*$");
     private static final Pattern BAZAAR_ORDER_SLOT = Pattern.compile("(?i)^(buy|sell)\\s+(.+)$");
     private static final Pattern OFFER_AMOUNT = Pattern.compile("(?i)offer amount:\\s*([0-9.,]+(?:[kmb])?)x?");
     private static final Pattern FILLED_AMOUNT = Pattern.compile("(?i)filled:\\s*([0-9.,]+(?:[kmb])?)\\s*/");
@@ -48,7 +50,7 @@ public final class ProfitTracker {
     private static final Pattern AUCTION_SOLD = Pattern.compile("(?i)(?:\\[auction]\\s*)?.*bought your\\s+(.+?)\\s+for\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!?$");
     private static final Pattern AUCTION_COLLECTED_SALE = Pattern.compile("(?i)(?:\\[auction]\\s*)?you collected\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins\\s+from\\s+selling\\s+(.+?)(?:\\s+to\\s+.+?)?\\s+in\\s+an\\s+auction!?$");
     private static final Pattern MINION_PAYOUT = Pattern.compile("(?i)^you received\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!$");
-    private static final Pattern PERSONAL_BANK_INTEREST = Pattern.compile("(?i)^since you've been away you earned\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your personal bank account!$");
+    private static final Pattern PERSONAL_BANK_INTEREST = Pattern.compile("(?i)^(?:since you've been away you earned|you have just received)\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your personal bank account!$");
     private static final Pattern COOP_BANK_INTEREST = Pattern.compile("(?i)^you have just received\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins as interest in your co-op bank account!$");
     private static final Pattern ALLOWANCE = Pattern.compile("(?i)^allowance!\\s+you earned\\s+([0-9,]+(?:\\.[0-9]+)?)\\s+coins!$");
     private static final String SKYBLOCK_WELCOME_MESSAGE = "Welcome to Hypixel SkyBlock!";
@@ -74,7 +76,11 @@ public final class ProfitTracker {
             state = ProfitTrackerStore.load(storePath);
         }
 
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> handleGameMessage(message.getString(), overlay));
+        // ALLOW_GAME sees the original text; other mods may shorten coin amounts before GAME
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            handleGameMessage(message.getString(), overlay);
+            return true;
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearEphemeralState());
     }
 
@@ -116,6 +122,12 @@ public final class ProfitTracker {
     public static boolean isSkyBlockSessionActive() {
         synchronized (LOCK) {
             return skyBlockSessionActive;
+        }
+    }
+
+    public static void endSkyBlockSession() {
+        synchronized (LOCK) {
+            skyBlockSessionActive = false;
         }
     }
 
@@ -243,7 +255,6 @@ public final class ProfitTracker {
 
     static void resetForTests() {
         synchronized (LOCK) {
-            initialized = false;
             skyBlockSessionActive = false;
             state = new ProfitTrackerState();
             pendingBazaarCandidates.clear();
@@ -345,40 +356,9 @@ public final class ProfitTracker {
         }
     }
 
-    static boolean confirmAuctionSaleByItemId(String profileId, String itemId, double salePrice) {
-        synchronized (LOCK) {
-            ProfileProfitState profile = state.getProfile(profileId);
-            if (profile == null) {
-                return false;
-            }
-
-            PendingAuctionListing listing = findPendingAuctionListing(profile.pendingAuctionListings, itemId, null);
-            if (listing != null) {
-                profile.pendingAuctionListings.remove(listing);
-            }
-            boolean recorded = recordAuctionSale(profile, itemId, listing == null ? null : listing.itemName, salePrice);
-            saveState();
-            return recorded;
-        }
-    }
-
     static void rememberAuctionPurchaseForTests(String profileId, String itemId, String itemName, double paidPrice) {
         synchronized (LOCK) {
             pendingAuctionPurchases.put(profileId, new AuctionPurchaseCandidate(itemId, itemName, paidPrice, System.currentTimeMillis()));
-        }
-    }
-
-    static boolean confirmAuctionPurchaseByItemId(String profileId, String itemId, double paidPrice) {
-        synchronized (LOCK) {
-            AuctionPurchaseCandidate candidate = getPendingAuctionPurchase(profileId);
-            if (candidate == null || !candidate.matches(itemId, null)) {
-                return false;
-            }
-
-            recordAuctionPurchase(state.getOrCreateProfile(profileId), candidate.itemId, candidate.itemName, paidPrice);
-            pendingAuctionPurchases.remove(profileId);
-            saveState();
-            return true;
         }
     }
 
@@ -402,6 +382,7 @@ public final class ProfitTracker {
                 || tryHandleAllowance(profileId, message)
                 || tryHandleBazaarBuyOrderSetup(profileId, message)
                 || tryHandleBazaarBuyOrderCancellation(profileId, message)
+                || tryHandleBazaarOrderFlip(profileId, message)
                 || tryHandleBazaarInstantTrade(profileId, message, BazaarTradeKind.INSTANT_BUY)
                 || tryHandleBazaarInstantTrade(profileId, message, BazaarTradeKind.INSTANT_SELL)
                 || tryHandleBazaarClaimedBuy(profileId, message)
@@ -412,7 +393,7 @@ public final class ProfitTracker {
         tryHandleBazaarOrderCreationFromMessage(profileId, message);
     }
 
-    private static boolean tryHandleAuctionPurchase(String profileId, String message) {
+    static boolean tryHandleAuctionPurchase(String profileId, String message) {
         Matcher matcher = AUCTION_PURCHASED.matcher(message);
         if (!matcher.matches()) {
             return false;
@@ -528,7 +509,7 @@ public final class ProfitTracker {
         String itemId = BazaarData.findItemIdByName(itemName);
         synchronized (LOCK) {
             ProfileProfitState profile = state.getOrCreateProfile(profileId);
-            PendingBazaarOrder order = findPendingBazaarOrder(profile.pendingBazaarOrders, BazaarTradeKind.BUY_ORDER, itemId, itemName);
+            PendingBazaarOrder order = findClaimedBuyOrder(profile.pendingBazaarOrders, itemId, itemName, totalCoins / quantity);
             boolean purchaseCostRecorded = false;
             if (order != null) {
                 itemId = order.itemId;
@@ -589,7 +570,7 @@ public final class ProfitTracker {
                     itemName,
                     quantity
             );
-            if (order == null) {
+            if (order == null || order.purchaseCostRecorded) {
                 order = new PendingBazaarOrder(
                         BazaarTradeKind.BUY_ORDER,
                         itemId,
@@ -631,9 +612,35 @@ public final class ProfitTracker {
                     profile.pendingBazaarOrders.remove(order);
                 } else {
                     order.refundRecorded = true;
+                    order.refundedCoins = refundedCoins;
                 }
             }
             saveState();
+        }
+        return true;
+    }
+
+    /** "Flip Order" turns a filled buy order into a sell offer, without a claim message. */
+    static boolean tryHandleBazaarOrderFlip(String profileId, String message) {
+        Matcher matcher = BAZAAR_ORDER_FLIPPED.matcher(message);
+        if (!matcher.matches()) {
+            return false;
+        }
+
+        int quantity = parseInt(matcher.group(1));
+        String itemName = matcher.group(2).trim();
+        String itemId = BazaarData.findItemIdByName(itemName);
+        synchronized (LOCK) {
+            List<PendingBazaarOrder> orders = state.getOrCreateProfile(profileId).pendingBazaarOrders;
+            orders.stream()
+                    .filter(order -> order.kind == BazaarTradeKind.BUY_ORDER
+                            && order.quantity == quantity
+                            && matchesItem(order.itemId, order.itemName, itemId, itemName))
+                    .max(Comparator.comparingDouble(order -> order.quotedTotalCoins)) // the highest bid is filled first
+                    .ifPresent(flippedOrder -> {
+                        orders.remove(flippedOrder);
+                        saveState();
+                    });
         }
         return true;
     }
@@ -903,6 +910,10 @@ public final class ProfitTracker {
         }
 
         TrackedAuctionPosition position = findTrackedAuctionPosition(profile.trackedAuctionPositions, itemId, itemName);
+        if (position == null && itemId != null && itemId.endsWith("+100")) {
+            // a pet that reached its max level after the purchase
+            position = findTrackedAuctionPosition(profile.trackedAuctionPositions, itemId.replace("+100", ""), itemName);
+        }
         if (position == null) {
             return false;
         }
@@ -926,6 +937,14 @@ public final class ProfitTracker {
             }
         }
         return best;
+    }
+
+    private static PendingBazaarOrder findClaimedBuyOrder(List<PendingBazaarOrder> orders, String itemId, String itemName, double unitPrice) {
+        return orders.stream()
+                .filter(order -> order.kind == BazaarTradeKind.BUY_ORDER && matchesItem(order.itemId, order.itemName, itemId, itemName))
+                // in the Bazaar's price steps of 0.1, so that the oldest of equally priced orders wins
+                .min(Comparator.comparingLong(order -> Math.round(Math.abs(order.quotedTotalCoins / order.quantity - unitPrice) * 10)))
+                .orElse(null);
     }
 
     private static PendingBazaarOrder findPendingBazaarOrderByQuantity(
@@ -955,10 +974,10 @@ public final class ProfitTracker {
                 continue;
             }
             if (order.refundRecorded) {
-                if (refundedOrder == null || order.createdAtMs > refundedOrder.createdAtMs) {
-                    refundedOrder = order;
+                if (Math.abs(order.refundedCoins - refundedCoins) < 0.005) {
+                    refundedOrder = order; // the same line again
                 }
-            } else if (unrefundedOrder == null || order.createdAtMs > unrefundedOrder.createdAtMs) {
+            } else if (unrefundedOrder == null || order.quotedTotalCoins <= unrefundedOrder.quotedTotalCoins) {
                 unrefundedOrder = order;
             }
         }

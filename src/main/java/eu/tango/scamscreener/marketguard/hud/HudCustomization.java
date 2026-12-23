@@ -2,14 +2,21 @@ package eu.tango.scamscreener.marketguard.hud;
 
 import eu.midnightdust.lib.config.MidnightConfigListWidget;
 import eu.midnightdust.lib.config.MidnightConfigScreen;
+import eu.tango.scamscreener.marketguard.MarketGuard;
 import eu.tango.scamscreener.marketguard.MarketGuardConfig;
 import eu.tango.scamscreener.marketguard.screen.HudScreenGroup;
+import eu.tango.tangosHudLib.api.HudContent;
+import eu.tango.tangosHudLib.api.HudLibrary;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class HudCustomization {
@@ -41,6 +48,10 @@ public final class HudCustomization {
     }
 
     public static boolean visible(HudId hud, String title) {
+        // without an open container only /marketguard playerhud can have filled the player card
+        if (hud == HudId.PLAYER && title == null) {
+            return true;
+        }
         Set<HudScreenGroup> current = HudScreenGroup.classify(title);
         for (HudScreenGroup group : current) {
             if (screens(hud).contains(group.key())) {
@@ -51,7 +62,17 @@ public final class HudCustomization {
     }
 
     public static boolean visibleOnCurrentScreen(HudId hud) {
-        return visible(hud, currentScreenTitle);
+        Minecraft client = Minecraft.getInstance();
+        String title = currentScreenTitle;
+        if (title == null && isMenu(client.gui.screen()) && !HudLibrary.isEditing(MarketGuard.MOD_ID)) {
+            return false;
+        }
+        return visible(hud, title);
+    }
+
+    /** HudLib draws on top of every screen, so an ingame HUD would cover the buttons of settings and other menus. */
+    static boolean isMenu(Screen screen) {
+        return screen != null && !(screen instanceof ChatScreen);
     }
 
     public static List<String> rows(HudId hud) {
@@ -73,6 +94,24 @@ public final class HudCustomization {
             }
         }
         return result;
+    }
+
+    /** The enabled rows in their configured order; hidden while none of them has a line. */
+    static HudContent content(HudId hud, String title, Map<String, Component> lines) {
+        HudContent.Builder content = HudContent.builder();
+        boolean added = false;
+        for (String id : rows(hud)) {
+            Component line = lines.get(id);
+            if (line != null) {
+                content.line(line);
+                added = true;
+            }
+        }
+        return added ? content.build() : hiddenContent(title);
+    }
+
+    static HudContent hiddenContent(String title) {
+        return HudContent.builder().line(Component.literal(title)).visible(false).build();
     }
 
     private static boolean rowEnabled(HudId hud, String row) {

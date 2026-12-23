@@ -1,15 +1,26 @@
 plugins {
     id("dev.kikugie.stonecutter")
-    id("net.fabricmc.fabric-loom") version "1.15.5" apply false
-    id("me.modmuss50.mod-publish-plugin") version "1.0.0" apply false
+    id("net.fabricmc.fabric-loom") version "1.20.2" apply false
+    id("me.modmuss50.mod-publish-plugin") version "2.2.1" apply false
 }
 
-stonecutter active "26.2"
+stonecutter active "26.4.1"
 
 // Make newer versions be published last
 stonecutter tasks {
     order("publishModrinth")
     order("publishCurseforge")
+}
+
+stonecutter parameters {
+    replacements {
+        // Minecraft 26.2 moved the current screen from Minecraft to Gui. Runs in reverse for older versions,
+        // so the right-hand side must not match anything else in the source.
+        string(current.parsed < "26.2") {
+            replace(".gui.setScreen(", ".setScreen(")
+            replace("client.gui.screen()", "client.screen")
+        }
+    }
 }
 
 tasks.register("publishModrinthAll") {

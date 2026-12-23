@@ -18,12 +18,14 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 public final class PlayerFinanceData {
     private static final String URL = ApiEndpoint.url("/api/v1/player-finance");
     private static final long CACHE_TTL_MILLIS = 60_000L;
     private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1) // a stalled HTTP/2 connection would block all later requests
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private static final ConcurrentHashMap<Key, Cached> CACHE = new ConcurrentHashMap<>();
@@ -182,7 +184,8 @@ public final class PlayerFinanceData {
                 .method("QUERY", HttpRequest.BodyPublishers.ofString(body.toString()))
                 .build();
         return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> parseResponse(response.statusCode(), response.body()));
+                .thenApply(response -> parseResponse(response.statusCode(), response.body()))
+                .orTimeout(20, TimeUnit.SECONDS);
     }
 
     private static LookupResult cached(Key key, boolean loading, boolean refreshFailed) {

@@ -166,6 +166,34 @@ class PlayerHudTest {
     }
 
     @Test
+    void marksCachedDataAsOutdatedWhenItsRefreshFailed() throws InterruptedException {
+        JsonObject player = new JsonObject();
+        player.addProperty("status", "ok");
+        player.addProperty("uuid", "fd9347ca546f4a4c89239665caa0385c");
+        player.addProperty("name", "Pankraz01");
+        PlayerHud.setCachedPlayerForTests("Pankraz01", null, player, false, System.currentTimeMillis() - 7_200_000L);
+        PlayerHud.setPlayerRequesterForTests(target -> {
+            throw new IllegalStateException("offline");
+        });
+
+        HudCustomization.setCurrentScreenTitle("Pankraz01's Profile");
+        try {
+            PlayerHud.show("Pankraz01", null);
+            MarketGuardConfig.setPlayerHudPreset("all");
+
+            List<String> lines = List.of("Loading Pankraz01...");
+            for (int i = 0; i < 500 && lines.contains("Loading Pankraz01..."); i++) {
+                Thread.sleep(10L);
+                lines = PlayerHud.Widgets.tradeCheck().lines().stream().map(line -> line.getString()).toList();
+            }
+            assertEquals("Pankraz01", lines.getFirst());
+            assertTrue(lines.contains("Data may be outdated"));
+        } finally {
+            HudCustomization.setCurrentScreenTitle(null);
+        }
+    }
+
+    @Test
     void showsFailedFinanceRefreshWithoutANetWorthLine() {
         MarketGuardConfig.setPlayerHudPreset("all");
         JsonObject player = playerWithProfileIds();
@@ -571,10 +599,7 @@ class PlayerHudTest {
             auctions.when(() -> LowestBinData.lookupPriceData("HELMET"))
                     .thenReturn(new LowestBinData.LookupResult(1_000_000.0, null, null, false, false, false));
 
-            var price = PlayerHud.visibleItemPrice("HELMET");
-
-            assertFalse(price.usable());
-            assertTrue(price.lowQuality());
+            assertFalse(PlayerHud.visibleItemPrice("HELMET").usable());
         }
     }
 
