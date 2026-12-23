@@ -37,6 +37,7 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 - Keep the shipped defaults for the reset buttons in the settings after `/marketguard reload`.
 - Say in the blacklist warning that it is about the seller of the cheapest BIN, not of the opened auction.
 - Do not complete a trade partner name shorter than 10 characters. The cut-off names seen so far are 10 characters long.
+- Read the partner name from incoming trade requests. The expected text did not match the line that Hypixel sends.
 - Do not request a player from the API while the Player HUD is switched off for the opened screen.
 - Profit Tracker:
   - Deduct the cost of every Buy Order setup. It was skipped while an older order with the same item and quantity was still remembered, for example after `Flip Order`. A refund now belongs to the cheapest order it fits, so cancelling two identical orders refunds both.
@@ -44,6 +45,8 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
   - Skip a refund only when an order was already refunded with the same amount. With amounts rounded to whole coins, a refund could end up on the wrong order, and the refund of that order was then skipped.
   - Forget a Buy Order after `Flip Order`. Each flip left an entry in the profit file for good, which slowed down every save.
   - Read only complete Hypixel lines from the chat, and skip a line that cannot be read.
+  - Recognise the `was filled!` line, which Hypixel sends with colour codes, so filled sell offers are kept for a late claim.
+  - Count `Claim All Coins` only from the chat, where Hypixel sends one line per sale. The click was booked as well and could count a sale twice.
   - Count personal bank interest that is paid while the player is online.
   - Read chat in `ALLOW_GAME`, before other mods can shorten the coin amounts.
   - Match a pet bought below level 100 with its sale at level 100.

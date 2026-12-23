@@ -202,23 +202,6 @@ public final class ProfitTracker {
             return;
         }
 
-        if (BazaarSlots.isClaimAllCoins(slotId, slot.getItem().getHoverName().getString())) {
-            double claimedCoins = parseClaimedCoins(getLoreLines(slot.getItem()));
-            if (claimedCoins <= 0.0) {
-                return;
-            }
-
-            synchronized (LOCK) {
-                if (claimBazaarCoins(state.getOrCreateProfile(profileId), claimedCoins)) {
-                    MarketGuard.debug("Profit tracker recorded Claim All Coins profile='{}' claimedCoins={}", profileId, claimedCoins);
-                } else {
-                    MarketGuard.debug("Profit tracker found no filled Bazaar sell offers for Claim All Coins profile='{}'", profileId);
-                }
-                saveState();
-            }
-            return;
-        }
-
         if (BazaarInventory.ORDERS.matches(title)) {
             BazaarOrderSlot orderSlot = parseBazaarOrderSlot(slot.getItem());
             if (orderSlot != null) {
@@ -316,17 +299,6 @@ public final class ProfitTracker {
         }
     }
 
-    static boolean claimBazaarCoinsForTests(String profileId, double claimedCoins) {
-        synchronized (LOCK) {
-            ProfileProfitState profile = state.getProfile(profileId);
-            if (profile == null || !claimBazaarCoins(profile, claimedCoins)) {
-                return false;
-            }
-            saveState();
-            return true;
-        }
-    }
-
     static void rememberBazaarClickForTests(
             String profileId,
             BazaarTradeKind kind,
@@ -385,7 +357,7 @@ public final class ProfitTracker {
             return;
         }
 
-        String message = normalizeWhitespace(rawMessage);
+        String message = plainText(rawMessage);
         tryStartSkyBlockSession(message);
         ProfileResolver.handleSystemMessage(rawMessage);
         String profileId = ProfileResolver.resolveCurrentProfileId(Minecraft.getInstance());
@@ -409,6 +381,10 @@ public final class ProfitTracker {
             return;
         }
         tryHandleBazaarOrderCreationFromMessage(profileId, message);
+    }
+
+    static String plainText(String rawMessage) {
+        return normalizeWhitespace(ChatFormatting.stripFormatting(rawMessage));
     }
 
     static boolean tryHandleAuctionPurchase(String profileId, String message) {
@@ -666,7 +642,7 @@ public final class ProfitTracker {
         return true;
     }
 
-    private static boolean tryHandleBazaarOrderCreationFromMessage(String profileId, String message) {
+    static boolean tryHandleBazaarOrderCreationFromMessage(String profileId, String message) {
         String lowerMessage = message.toLowerCase(Locale.ROOT);
         if (!lowerMessage.startsWith("[bazaar]")
                 || (!lowerMessage.contains("order") && !lowerMessage.contains("offer"))
@@ -878,36 +854,6 @@ public final class ProfitTracker {
         }
     }
 
-    private static boolean claimBazaarCoins(ProfileProfitState profile, double claimedCoins) {
-        if (claimedCoins <= 0.0) {
-            return false;
-        }
-
-        List<PendingBazaarOrder> filledSellOrders = new ArrayList<>();
-        double quotedTotal = 0.0;
-        for (PendingBazaarOrder order : profile.pendingBazaarOrders) {
-            if (order.kind == BazaarTradeKind.SELL_ORDER && order.filled && order.quotedTotalCoins > 0.0) {
-                filledSellOrders.add(order);
-                quotedTotal += order.quotedTotalCoins;
-            }
-        }
-        if (filledSellOrders.isEmpty()) {
-            return false;
-        }
-
-        double assignedCoins = 0.0;
-        for (int index = 0; index < filledSellOrders.size(); index++) {
-            PendingBazaarOrder order = filledSellOrders.get(index);
-            double saleCoins = index == filledSellOrders.size() - 1
-                    ? claimedCoins - assignedCoins
-                    : claimedCoins * order.quotedTotalCoins / quotedTotal;
-            recordBazaarTrade(profile, BazaarTradeKind.SELL_ORDER, order.itemId, order.itemName, order.quantity, saleCoins);
-            assignedCoins += saleCoins;
-        }
-        profile.pendingBazaarOrders.removeAll(filledSellOrders);
-        return true;
-    }
-
     private static void recordAuctionPurchase(ProfileProfitState profile, String itemId, String itemName, double paidPrice) {
         if (paidPrice < 0.0 || (isMissing(itemId) && isMissing(itemName))) {
             return;
@@ -1070,16 +1016,6 @@ public final class ProfitTracker {
                 if (unitPrice > 0.0) {
                     return unitPrice * quantity;
                 }
-            }
-        }
-        return 0.0;
-    }
-
-    private static double parseClaimedCoins(List<String> loreLines) {
-        for (String line : loreLines) {
-            String normalized = line.toLowerCase(Locale.ROOT);
-            if (normalized.contains("coins") && normalized.contains("to claim")) {
-                return parseFirstPrice(line);
             }
         }
         return 0.0;

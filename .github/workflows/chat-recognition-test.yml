@@ -1,0 +1,31 @@
+name: Chat Recognition Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chat_recognition:
+    name: Chat Recognition Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Check real Hypixel chat lines
+        run: ./gradlew test --tests '*ChatRecognitionTest' --tests '*HypixelScreensTest' --stacktrace -Dorg.gradle.jvmargs="-Xmx4G"

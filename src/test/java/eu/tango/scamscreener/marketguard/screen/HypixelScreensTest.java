@@ -67,7 +67,13 @@ class HypixelScreensTest {
 
     @Test
     void keepsAShortTradeNameWhenAnotherPlayerWithTheSamePrefixSentTheLastRequest() {
-        HypixelScreens.rememberTradePartner("DreamXD has sent you a trade request!");
+        HypixelScreens.rememberTradePartner("§bDreamXD §ahas sent you a trade request. §bClick here §ato accept!");
         assertEquals("Dream", HypixelScreens.tradePartner("You                  Dream"));
+    }
+
+    @Test
+    void restoresLongTradeNamesFromAnIncomingRequest() {
+        HypixelScreens.rememberTradePartner("§bLongTestName_2 §ahas sent you a trade request. §bClick here §ato accept!");
+        assertEquals("LongTestName_2", HypixelScreens.tradePartner("You                  LongTestNa"));
     }
 }

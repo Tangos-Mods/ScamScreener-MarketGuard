@@ -583,28 +583,37 @@ class ProfitTrackerTest {
     }
 
     @Test
-    void claimAllCoinsAtSlot32UsesTheActualBazaarPayout(@TempDir Path tempDir) {
+    void claimAllCoinsIsCountedOncePerSaleLine(@TempDir Path tempDir) {
         ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
         ProfitTracker.setStateForTests(new ProfitTrackerState());
-        ProfitTracker.rememberBazaarOrder(
-                "orange", BazaarTradeKind.BUY_ORDER, "IRON_INGOT", "Iron Ingot", 4_114, 16_456.0
-        );
-        assertTrue(ProfitTracker.tryHandleBazaarOrderFill(
-                "orange", "Your Buy Order for 4,114x Iron Ingot was completely filled!"
-        ));
-        assertTrue(ProfitTracker.tryHandleBazaarClaimedBuy(
-                "orange", "Bazaar! Claimed 4,114x Iron Ingot worth 16,456 coins bought for 4 each!"
-        ));
-        ProfitTracker.rememberBazaarOrder(
-                "orange", BazaarTradeKind.SELL_ORDER, "IRON_INGOT", "Iron Ingot", 4_114, 19_766.0
-        );
-        assertTrue(ProfitTracker.tryHandleBazaarOrderFill(
-                "orange", "Your Sell Offer for 4,114x Iron Ingot was completely filled!"
-        ));
+        ProfitTracker.initialize();
+        String profileId = "74ff3103-1a88-46d5-8841-1e2a6610d0eb";
+        ProfileResolver.handleSystemMessage("Profile ID: " + profileId);
+        ProfitTracker.rememberBazaarOrder(profileId, BazaarTradeKind.SELL_ORDER, "FUEL_CANISTER", "Fuel Canister", 2, 745_726.0);
+        ProfitTracker.rememberBazaarOrder(profileId, BazaarTradeKind.SELL_ORDER, "BOOSTER_COOKIE", "Booster Cookie", 6, 77_549_982.0);
 
-        assertTrue(BazaarSlots.isClaimAllCoins(32, "Claim All Coins"));
-        assertTrue(ProfitTracker.claimBazaarCoinsForTests("orange", 19_550.0));
-        assertEquals(3_094.0, ProfitTracker.getBazaarAllTimeProfit("orange"));
+        receiveChat("§6[Bazaar] §eYour §6Sell Offer §efor §a2§7x §9Fuel Canister §ewas filled!");
+        receiveChat("§6[Bazaar] §eYour §6Sell Offer §efor §a6§7x §6Booster Cookie §ewas filled!");
+        receiveChat("[Bazaar] Claiming orders...");
+        receiveChat("[Bazaar] Claimed 738,269 coins from selling 2x Fuel Canister at 372,863 each!");
+        receiveChat("[Bazaar] Claimed 76,774,482 coins from selling 6x Booster Cookie at 12,924,997 each!");
+
+        assertEquals(77_512_751.0, ProfitTracker.getBazaarAllTimeProfit(profileId));
+    }
+
+    @Test
+    void filledSellOfferIsMarkedAsFilled(@TempDir Path tempDir) {
+        Path storePath = tempDir.resolve("profit_tracker.json");
+        String profileId = "74ff3103-1a88-46d5-8841-1e2a6610d0eb";
+        ProfitTracker.setStorePathForTests(storePath);
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        ProfitTracker.initialize();
+        ProfileResolver.handleSystemMessage("Profile ID: " + profileId);
+        ProfitTracker.rememberBazaarOrder(profileId, BazaarTradeKind.SELL_ORDER, "BOOSTER_COOKIE", "Booster Cookie", 5, 64_624_985.0);
+
+        assertTrue(receiveChat("§6[Bazaar] §eYour §6Sell Offer §efor §a5§7x §6Booster Cookie §ewas filled!"));
+
+        assertTrue(ProfitTrackerStore.load(storePath).getProfile(profileId).pendingBazaarOrders.getFirst().filled);
     }
 
     @Test
