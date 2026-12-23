@@ -340,10 +340,7 @@ public final class PlayerHud {
     }
 
     private static HudContent hiddenContent() {
-        return HudContent.builder()
-                .line(Component.literal("Trade Check"))
-                .visible(false)
-                .build();
+        return HudCustomization.hiddenContent("Trade Check");
     }
 
     private static HudContent previewContent() {
@@ -445,13 +442,7 @@ public final class PlayerHud {
     }
 
     private static HudContent buildPlayer(Map<String, Component> lines) {
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.PLAYER)) {
-            Component line = lines.get(id);
-            if (line != null) { content.line(line); added = true; }
-        }
-        return added ? content.build() : HudContent.builder().line(Component.literal("Trade Check")).visible(false).build();
+        return HudCustomization.content(HudCustomization.HudId.PLAYER, "Trade Check", lines);
     }
 
     private static void addWealth(Map<String, Component> lines, JsonObject wealth) {
@@ -586,7 +577,6 @@ public final class PlayerHud {
         if (bazaar.hasValue() && Double.isFinite(bazaar.value().sell()) && bazaar.value().sell() > 0.0) {
             return new VisibleProfileValue.ItemPrice(
                     bazaar.value().sell(),
-                    false,
                     bazaar.stale(),
                     bazaar.loading(),
                     bazaar.refreshFailed()
@@ -602,7 +592,6 @@ public final class PlayerHud {
         if (reference != null && reference.safeForProtection()) {
             return new VisibleProfileValue.ItemPrice(
                     reference.value(),
-                    false,
                     auction.stale(),
                     auction.loading(),
                     auction.refreshFailed()
@@ -610,7 +599,6 @@ public final class PlayerHud {
         }
         return new VisibleProfileValue.ItemPrice(
                 null,
-                reference != null,
                 bazaar.stale() || auction.stale(),
                 bazaar.loading() || auction.loading(),
                 bazaar.refreshFailed() || auction.refreshFailed()

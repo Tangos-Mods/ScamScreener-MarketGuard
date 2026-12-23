@@ -32,7 +32,7 @@ class BazaarDataTest {
                 """
         );
 
-        JsonObject snapshot = BazaarData.parseSnapshot(response);
+        JsonObject snapshot = SnapshotCache.parseSnapshot("Bazaar", response);
 
         assertTrue(snapshot.has("ENCHANTED_BREAD"));
         JsonObject product = snapshot.getAsJsonObject("ENCHANTED_BREAD");
@@ -49,7 +49,7 @@ class BazaarDataTest {
     void rejectsResponseWithoutProductsObject() {
         HttpResponse<String> response = mockResponse(200, "{\"success\":true}");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> BazaarData.parseSnapshot(response));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> SnapshotCache.parseSnapshot("Bazaar", response));
 
         assertEquals("Bazaar response did not contain a products object", error.getMessage());
     }
@@ -58,7 +58,7 @@ class BazaarDataTest {
     void rejectsHttpErrorResponse() {
         HttpResponse<String> response = mockResponse(503, "{\"error\":\"offline\"}");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> BazaarData.parseSnapshot(response));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> SnapshotCache.parseSnapshot("Bazaar", response));
 
         assertEquals("Bazaar request failed with status 503", error.getMessage());
     }

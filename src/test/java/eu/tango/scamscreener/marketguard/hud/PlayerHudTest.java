@@ -599,10 +599,7 @@ class PlayerHudTest {
             auctions.when(() -> LowestBinData.lookupPriceData("HELMET"))
                     .thenReturn(new LowestBinData.LookupResult(1_000_000.0, null, null, false, false, false));
 
-            var price = PlayerHud.visibleItemPrice("HELMET");
-
-            assertFalse(price.usable());
-            assertTrue(price.lowQuality());
+            assertFalse(PlayerHud.visibleItemPrice("HELMET").usable());
         }
     }
 

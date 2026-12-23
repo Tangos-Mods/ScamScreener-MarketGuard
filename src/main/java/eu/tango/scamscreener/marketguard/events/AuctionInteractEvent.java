@@ -50,7 +50,6 @@ public final class AuctionInteractEvent {
         private final AbstractContainerMenu screenHandler;
         private final Slot slot;
         private final int slotId;
-        private final Integer button;
         private final ContainerInput actionType;
 
         private boolean cancelled = false;

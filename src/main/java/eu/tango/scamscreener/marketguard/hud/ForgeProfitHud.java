@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 public final class ForgeProfitHud {
+    private static final String TITLE = "Forge Bazaar Profit";
     private static final String FORGE_TITLE = "The Forge";
     private static final int LAST_FORGE_SLOT = 16;
     private static final int[] FORGE_SLOTS = {10, 11, 12, 13, 14, 15, 16};
@@ -67,10 +68,7 @@ public final class ForgeProfitHud {
 
     static HudContent content(View current, BazaarProfit.Summary summary) {
         if (!current.visible()) {
-            return HudContent.builder()
-                    .line(Component.literal("Forge Bazaar Profit"))
-                    .visible(false)
-                    .build();
+            return HudCustomization.hiddenContent(TITLE);
         }
 
         Map<String, Component> lines = new LinkedHashMap<>();
@@ -96,13 +94,7 @@ public final class ForgeProfitHud {
         if (summary.stale()) {
             lines.put("stale", Component.literal("Prices may be outdated").withStyle(ChatFormatting.YELLOW));
         }
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.FORGE_PROFIT)) {
-            Component line = lines.get(id);
-            if (line != null) { content.line(line); added = true; }
-        }
-        return added ? content.build() : HudContent.builder().line(Component.literal("Forge Bazaar Profit")).visible(false).build();
+        return HudCustomization.content(HudCustomization.HudId.FORGE_PROFIT, TITLE, lines);
     }
 
     private static String coins(double value) {
@@ -129,7 +121,7 @@ public final class ForgeProfitHud {
                 return content(view, BazaarProfit.Summary.empty());
             }
             if (!HudCustomization.visibleOnCurrentScreen(HudCustomization.HudId.FORGE_PROFIT)) {
-                return HudContent.builder().line(Component.literal("Forge Bazaar Profit")).visible(false).build();
+                return HudCustomization.hiddenContent(TITLE);
             }
             View current = view;
             return content(current, BazaarProfit.summarize(current.items(), BazaarData::lookupProduct));

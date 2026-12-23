@@ -1,8 +1,14 @@
 package eu.tango.scamscreener.marketguard.data;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import eu.tango.scamscreener.marketguard.MarketGuard;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -10,6 +16,10 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class SnapshotCache {
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
+
     private final Object lock = new Object();
     private final long ttlMs;
     private final long retryDelayMs;
@@ -35,6 +45,45 @@ final class SnapshotCache {
     @FunctionalInterface
     interface AsyncFetcher {
         CompletableFuture<JsonObject> fetch();
+    }
+
+    static CompletableFuture<JsonObject> fetch(String name, String url) {
+        long startedAt = System.currentTimeMillis();
+        MarketGuard.debug("Fetching {} snapshot asynchronously from {}", name, url);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("User-Agent", MarketGuard.userAgent())
+                .header("Accept-Encoding", "gzip")
+                .timeout(Duration.ofSeconds(8))
+                .GET()
+                .build();
+
+        return CLIENT.sendAsync(request, SnapshotDataUtil.gzipBodyHandler())
+                .thenApply(response -> {
+                    long durationMs = System.currentTimeMillis() - startedAt;
+                    MarketGuard.debug(
+                            "{} async response status={} durationMs={} bodyLength={}",
+                            name,
+                            response.statusCode(),
+                            durationMs,
+                            response.body().length()
+                    );
+                    return parseSnapshot(name, response);
+                });
+    }
+
+    static JsonObject parseSnapshot(String name, HttpResponse<String> response) {
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException(name + " request failed with status " + response.statusCode());
+        }
+
+        JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
+        if (!root.has("products") || !root.get("products").isJsonObject()) {
+            throw new IllegalStateException(name + " response did not contain a products object");
+        }
+
+        return root.getAsJsonObject("products");
     }
 
     View view() {

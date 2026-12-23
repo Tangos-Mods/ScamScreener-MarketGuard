@@ -44,7 +44,6 @@ public final class MarketGuardConfig extends MidnightConfig {
     public static final List<String> DEFAULT_MINION_PROFIT_HUD_ROWS = List.of("held_coins", "profit", "missing", "loading", "unavailable", "stale");
     public static final List<String> DEFAULT_FORGE_PROFIT_HUD_ROWS = List.of("profit", "missing", "loading", "unavailable", "stale");
     public static final List<String> DEFAULT_PROFIT_TRACKER_HUD_ROWS = List.of("bazaar", "auction_house", "minion", "interest", "allowance", "total");
-    // Layouts shipped by the 1.5.0 betas (after normalisation); configs still holding one receive the new default.
     @Entry(category = PROTECTION, min = 0, max = 100, isSlider = true)
     public static int underbiddingThreshold = AuctionUnderbidding.DEFAULT_THRESHOLD;
     @Entry(category = PROTECTION, min = 100, max = 200, isSlider = true)
@@ -329,9 +328,6 @@ public final class MarketGuardConfig extends MidnightConfig {
     }
 
     private static boolean normalizeRows(List<String> values, List<String> defaults) {
-        if (values == null) {
-            return false;
-        }
         List<String> normalized = new ArrayList<>();
         for (String value : values) {
             if (value == null) continue;

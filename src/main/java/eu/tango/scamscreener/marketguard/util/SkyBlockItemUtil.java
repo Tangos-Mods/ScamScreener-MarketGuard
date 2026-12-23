@@ -1,7 +1,6 @@
 package eu.tango.scamscreener.marketguard.util;
 
 import eu.tango.scamscreener.marketguard.MarketGuard;
-import eu.tango.scamscreener.marketguard.auction.AuctionSlots;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;

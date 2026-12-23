@@ -97,7 +97,6 @@ public abstract class AuctionHouseMixin {
                     sh,
                     slot,
                     slotId,
-                    button,
                     actionType,
                     AuctionHouseMixin::scheduleBypass,
                     () -> bypassCountdown

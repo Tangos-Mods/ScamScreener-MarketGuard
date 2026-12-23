@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class AuctionPriceHud {
+    private static final String TITLE = "Auction Price";
     private static final double FAIR_ABOVE_MARKET = 0.05;
     private static final long LOWEST_BIN_LOOKUP_INTERVAL_MS = 1_000L;
 
@@ -63,10 +64,7 @@ public final class AuctionPriceHud {
 
     static HudContent content(View current) {
         if (!current.visible()) {
-            return HudContent.builder()
-                    .line(Component.literal("Auction Price"))
-                    .visible(false)
-                    .build();
+            return HudCustomization.hiddenContent(TITLE);
         }
 
         Map<String, Component> lines = new LinkedHashMap<>();
@@ -80,7 +78,7 @@ public final class AuctionPriceHud {
         LowestBinData.LookupResult lowestBin = current.lowestBin();
         if (lowestBin == null) {
             lines.put("lowest_bin", Component.literal("Loading market price...").withStyle(ChatFormatting.GRAY));
-            return build(lines);
+            return HudCustomization.content(HudCustomization.HudId.AUCTION_PRICE, TITLE, lines);
         }
 
         Optional<AuctionReferencePrice> selected = AuctionReferencePrice.select(
@@ -140,7 +138,7 @@ public final class AuctionPriceHud {
         if (lowestBin.stale()) {
             lines.put("stale", Component.literal("Prices may be outdated").withStyle(ChatFormatting.YELLOW));
         }
-        return build(lines);
+        return HudCustomization.content(HudCustomization.HudId.AUCTION_PRICE, TITLE, lines);
     }
 
     /** Why the shown price is uncertain: hardly any sales data, or the other signals disagree with it by more than a third. */
@@ -188,30 +186,16 @@ public final class AuctionPriceHud {
     }
 
     private static void addRiskLines(Map<String, Component> lines, String itemId, LowestBinData.LookupResult lowestBin) {
-        MarketRiskEvaluator.Warning volatility = MarketRiskEvaluator.auctionVolatility(
-                lowestBin.average7d(),
-                lowestBin.average30d()
-        );
-        if (volatility != null && volatility.highRisk()) {
-            lines.put("volatility", Component.literal(volatility.text()).withStyle(ChatFormatting.YELLOW));
+        String volatility = MarketRiskEvaluator.auctionVolatility(lowestBin.average7d(), lowestBin.average30d());
+        if (volatility != null) {
+            lines.put("volatility", Component.literal(volatility).withStyle(ChatFormatting.YELLOW));
         }
 
         BazaarData.LookupResult bazaar = BazaarData.lookupProduct(itemId);
-        MarketRiskEvaluator.Warning liquidity = MarketRiskEvaluator.bazaarLiquidity(bazaar.value());
-        if (liquidity != null && liquidity.highRisk()) {
-            String text = liquidity.text() + (bazaar.stale() ? " (Bazaar data may be outdated)" : "");
+        if (MarketRiskEvaluator.hardToResell(bazaar.value())) {
+            String text = "Hard to resell on the Bazaar" + (bazaar.stale() ? " (Bazaar data may be outdated)" : "");
             lines.put("liquidity", Component.literal(text).withStyle(ChatFormatting.YELLOW));
         }
-    }
-
-    private static HudContent build(Map<String, Component> lines) {
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.AUCTION_PRICE)) {
-            Component line = lines.get(id);
-            if (line != null) { content.line(line); added = true; }
-        }
-        return added ? content.build() : HudContent.builder().line(Component.literal("Auction Price")).visible(false).build();
     }
 
     /** Stacks are priced as a whole; the per-item price makes a stack comparable with single listings. */
@@ -264,7 +248,7 @@ public final class AuctionPriceHud {
                 return content(view);
             }
             if (!HudCustomization.visibleOnCurrentScreen(HudCustomization.HudId.AUCTION_PRICE)) {
-                return HudContent.builder().line(Component.literal("Auction Price")).visible(false).build();
+                return HudCustomization.hiddenContent(TITLE);
             }
             return content(view);
         }

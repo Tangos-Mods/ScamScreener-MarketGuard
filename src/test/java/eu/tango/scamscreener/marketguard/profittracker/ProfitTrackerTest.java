@@ -492,11 +492,11 @@ class ProfitTrackerTest {
         ProfitTracker.setStateForTests(new ProfitTrackerState());
 
         ProfitTracker.rememberAuctionPurchaseForTests("orange", "FANCY_LEGGINGS", "Fancy Leggings", 750_000.0);
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "FANCY_LEGGINGS", 750_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Fancy Leggings for 750,000 coins!"));
         assertEquals(0.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
 
         ProfitTracker.rememberAuctionListingForTests("orange", "FANCY_LEGGINGS", "Fancy Leggings", 950_000.0);
-        assertTrue(ProfitTracker.confirmAuctionSaleByItemId("orange", "FANCY_LEGGINGS", 950_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionSale("orange", "You collected 950,000 coins from selling Fancy Leggings in an auction!"));
         assertEquals(200_000.0, ProfitTracker.getAuctionHouseAllTimeProfit("orange"));
     }
 
@@ -508,7 +508,7 @@ class ProfitTrackerTest {
         ProfitTracker.rememberAuctionPurchaseForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 250_000.0
         );
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "EASTER_EGG_MINION_SKIN", 250_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Easter Egg Minion Skin for 250,000 coins!"));
         ProfitTracker.rememberAuctionListingForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 300_000.0
         );
@@ -526,7 +526,7 @@ class ProfitTrackerTest {
         ProfitTracker.setStateForTests(new ProfitTrackerState());
 
         ProfitTracker.rememberAuctionPurchaseForTests("orange", "GRIFFIN;4", "[Lvl 1] Griffin", 10_000_000.0);
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "GRIFFIN;4", 10_000_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased [Lvl 1] Griffin for 10,000,000 coins!"));
         ProfitTracker.rememberAuctionListingForTests("orange", "GRIFFIN;4+100", "[Lvl 100] Griffin", 15_000_000.0);
         assertTrue(ProfitTracker.tryHandleAuctionSale(
                 "orange",
@@ -544,7 +544,7 @@ class ProfitTrackerTest {
         ProfitTracker.rememberAuctionPurchaseForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 250_000.0
         );
-        assertTrue(ProfitTracker.confirmAuctionPurchaseByItemId("orange", "EASTER_EGG_MINION_SKIN", 250_000.0));
+        assertTrue(ProfitTracker.tryHandleAuctionPurchase("orange", "You purchased Easter Egg Minion Skin for 250,000 coins!"));
         ProfitTracker.rememberAuctionListingForTests(
                 "orange", "EASTER_EGG_MINION_SKIN", "Easter Egg Minion Skin", 300_000.0
         );

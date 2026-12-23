@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ProfitTrackerHud {
+    private static final String TITLE = "Profit Tracker";
     private static KeyMapping toggleKey;
 
     private ProfitTrackerHud() {}
@@ -63,10 +64,7 @@ public final class ProfitTrackerHud {
 
     public static HudContent content(String profileId) {
         if (!isDisplayEnabled() || !ProfitTracker.isSkyBlockSessionActive()) {
-            return HudContent.builder()
-                    .line(Component.literal("Profit Tracker"))
-                    .visible(false)
-                    .build();
+            return HudCustomization.hiddenContent(TITLE);
         }
 
         if (profileId == null) {
@@ -88,13 +86,7 @@ public final class ProfitTrackerHud {
         lines.put("interest", profitLine("Interest", interestProfit));
         lines.put("allowance", profitLine("Allowance", allowanceProfit));
         lines.put("total", profitLine("Total", totalProfit));
-        HudContent.Builder content = HudContent.builder();
-        boolean added = false;
-        for (String id : HudCustomization.rows(HudCustomization.HudId.PROFIT_TRACKER)) {
-            Component line = lines.get(id);
-            if (line != null) { content.line(line); added = true; }
-        }
-        return added ? content.build() : HudContent.builder().line(Component.literal("Profit Tracker")).visible(false).build();
+        return HudCustomization.content(HudCustomization.HudId.PROFIT_TRACKER, TITLE, lines);
     }
 
     private static Component profitLine(String label, double value) {
@@ -117,7 +109,7 @@ public final class ProfitTrackerHud {
             Minecraft client = Minecraft.getInstance();
             if (!HudCustomization.visibleOnCurrentScreen(HudCustomization.HudId.PROFIT_TRACKER)
                     || !isDisplayEnabled() || client.player == null || !ProfitTracker.isSkyBlockSessionActive()) {
-                return HudContent.builder().line(Component.literal("Profit Tracker")).visible(false).build();
+                return HudCustomization.hiddenContent(TITLE);
             }
             return content(ProfileResolver.resolveCurrentProfileId(client));
         }

@@ -1,7 +1,6 @@
 package eu.tango.scamscreener.marketguard.data;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import eu.tango.scamscreener.marketguard.ApiEndpoint;
 import eu.tango.scamscreener.marketguard.MarketGuard;
 import eu.tango.scamscreener.marketguard.compat.ScamScreenerBlacklistCompat;
@@ -10,20 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 
 public final class LowestBinData {
     private static final String URL = ApiEndpoint.url("/api/v2/lowestbin");
-    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(8);
-    private static final HttpClient CLIENT = HttpClient.newBuilder()
-            .connectTimeout(CONNECT_TIMEOUT)
-            .build();
     private static final SnapshotCache CACHE = new SnapshotCache(60_000, 10_000, 30_000);
     private static volatile boolean refreshFailureNoticeShown = false;
     private static volatile String lastBlacklistNoticeKey;
@@ -87,14 +76,10 @@ public final class LowestBinData {
         return new LookupResult(value, lowestBinCount, average7d, average30d, cacheView.stale(), cacheView.loading(), cacheView.refreshFailed());
     }
 
-    public static String findItemIdByName(String displayName) {
-        return CACHE.findItemIdByName(displayName, LowestBinData::readItemName);
-    }
-
     public static CompletableFuture<Void> refreshAsyncIfNeeded() {
         CACHE.refreshAsyncIfNeeded(
                 "Lowest BIN",
-                LowestBinData::fetchLowestBinSnapshotAsync,
+                () -> SnapshotCache.fetch("Lowest BIN", URL),
                 LowestBinData::resetRefreshFailureNotice,
                 cause -> notifyRefreshFailureOnce()
         );
@@ -131,31 +116,6 @@ public final class LowestBinData {
         lastBlacklistNoticeKey = null;
     }
 
-    private static CompletableFuture<JsonObject> fetchLowestBinSnapshotAsync() {
-        long startedAt = System.currentTimeMillis();
-        MarketGuard.debug("Fetching Lowest BIN snapshot asynchronously from {}", URL);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(URL))
-                .header("User-Agent", MarketGuard.userAgent())
-                .header("Accept-Encoding", "gzip")
-                .timeout(REQUEST_TIMEOUT)
-                .GET()
-                .build();
-
-        return CLIENT.sendAsync(request, SnapshotDataUtil.gzipBodyHandler())
-                .thenApply(response -> {
-                    long durationMs = System.currentTimeMillis() - startedAt;
-                    MarketGuard.debug(
-                            "Lowest BIN async response status={} durationMs={} bodyLength={}",
-                            response.statusCode(),
-                            durationMs,
-                            response.body().length()
-                    );
-                    return parseSnapshot(response);
-                });
-    }
-
     private static Double readPositiveAverage(JsonObject product, String field) {
         if (product == null || !product.has(field)) {
             return null;
@@ -173,33 +133,12 @@ public final class LowestBinData {
         return snapshot.getAsJsonObject(itemId);
     }
 
-    private static String readItemName(JsonObject product) {
-        if (product == null || !product.has("item_name")) {
-            return null;
-        }
-
-        return product.get("item_name").getAsString();
-    }
-
     private static String readAuctioneerUuid(JsonObject product) {
         if (product == null || !product.has("auctioneerUuid")) {
             return null;
         }
 
         return product.get("auctioneerUuid").getAsString();
-    }
-
-    static JsonObject parseSnapshot(HttpResponse<String> response) {
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException("Lowest BIN request failed with status " + response.statusCode());
-        }
-
-        JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
-        if (!root.has("products") || !root.get("products").isJsonObject()) {
-            throw new IllegalStateException("Lowest BIN response did not contain a products object");
-        }
-
-        return root.getAsJsonObject("products");
     }
 
     private static void notifyBlacklistedAuctioneerIfPresent(JsonObject product, String itemId) {

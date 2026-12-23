@@ -355,40 +355,9 @@ public final class ProfitTracker {
         }
     }
 
-    static boolean confirmAuctionSaleByItemId(String profileId, String itemId, double salePrice) {
-        synchronized (LOCK) {
-            ProfileProfitState profile = state.getProfile(profileId);
-            if (profile == null) {
-                return false;
-            }
-
-            PendingAuctionListing listing = findPendingAuctionListing(profile.pendingAuctionListings, itemId, null);
-            if (listing != null) {
-                profile.pendingAuctionListings.remove(listing);
-            }
-            boolean recorded = recordAuctionSale(profile, itemId, listing == null ? null : listing.itemName, salePrice);
-            saveState();
-            return recorded;
-        }
-    }
-
     static void rememberAuctionPurchaseForTests(String profileId, String itemId, String itemName, double paidPrice) {
         synchronized (LOCK) {
             pendingAuctionPurchases.put(profileId, new AuctionPurchaseCandidate(itemId, itemName, paidPrice, System.currentTimeMillis()));
-        }
-    }
-
-    static boolean confirmAuctionPurchaseByItemId(String profileId, String itemId, double paidPrice) {
-        synchronized (LOCK) {
-            AuctionPurchaseCandidate candidate = getPendingAuctionPurchase(profileId);
-            if (candidate == null || !candidate.matches(itemId, null)) {
-                return false;
-            }
-
-            recordAuctionPurchase(state.getOrCreateProfile(profileId), candidate.itemId, candidate.itemName, paidPrice);
-            pendingAuctionPurchases.remove(profileId);
-            saveState();
-            return true;
         }
     }
 
@@ -422,7 +391,7 @@ public final class ProfitTracker {
         tryHandleBazaarOrderCreationFromMessage(profileId, message);
     }
 
-    private static boolean tryHandleAuctionPurchase(String profileId, String message) {
+    static boolean tryHandleAuctionPurchase(String profileId, String message) {
         Matcher matcher = AUCTION_PURCHASED.matcher(message);
         if (!matcher.matches()) {
             return false;

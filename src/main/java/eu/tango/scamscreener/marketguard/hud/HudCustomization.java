@@ -5,6 +5,7 @@ import eu.midnightdust.lib.config.MidnightConfigScreen;
 import eu.tango.scamscreener.marketguard.MarketGuard;
 import eu.tango.scamscreener.marketguard.MarketGuardConfig;
 import eu.tango.scamscreener.marketguard.screen.HudScreenGroup;
+import eu.tango.tangosHudLib.api.HudContent;
 import eu.tango.tangosHudLib.api.HudLibrary;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class HudCustomization {
@@ -92,6 +94,24 @@ public final class HudCustomization {
             }
         }
         return result;
+    }
+
+    /** The enabled rows in their configured order; hidden while none of them has a line. */
+    static HudContent content(HudId hud, String title, Map<String, Component> lines) {
+        HudContent.Builder content = HudContent.builder();
+        boolean added = false;
+        for (String id : rows(hud)) {
+            Component line = lines.get(id);
+            if (line != null) {
+                content.line(line);
+                added = true;
+            }
+        }
+        return added ? content.build() : hiddenContent(title);
+    }
+
+    static HudContent hiddenContent(String title) {
+        return HudContent.builder().line(Component.literal(title)).visible(false).build();
     }
 
     private static boolean rowEnabled(HudId hud, String row) {
