@@ -1,4 +1,4 @@
-## 1.6.0
+## 27.1
 
 Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 
@@ -8,7 +8,8 @@ Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.
 
 ## Changed
 
-- Load Tango's HudLib from Modrinth Maven (`maven.modrinth:dynamic-hudlib:1.2.0+<mc>`) instead of a neighbouring `TangosHudLib` checkout. It is still embedded as Jar-in-Jar.
+- Version numbers now follow `<year>.<patch>`, starting with `27.1`, the release after `1.5.1`.
+- Load Tango's HudLib from Modrinth Maven (`maven.modrinth:dynamic-hudlib:27.1+<mc>`) instead of a neighbouring `TangosHudLib` checkout. It is still embedded as Jar-in-Jar.
 - Render code follows the 26.4 signatures: `extractRenderState`, `extractWidgetRenderState` and `extractContent` no longer receive the mouse position and partial tick. `FormattedText.visit` takes a value for overlong texts.
 - Replace the `>=26.2` screen branches with one Stonecutter string replacement for `client.gui.setScreen`.
 - Update Fabric API to 0.155.5+26.1.2, 0.161.2+26.2, 0.170.0+26.3 and 0.170.1+26.4.1, and the bundled MidnightLib to 1.10.1 (`deps.midnightlib` per target).
