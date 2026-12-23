@@ -138,6 +138,25 @@ class PlayerHudTest {
     }
 
     @Test
+    void saysNothingAboutTheBlacklistWithoutTheUuidOfThePlayer() {
+        MarketGuardConfig.setPlayerHudPreset("all");
+        JsonObject player = new JsonObject();
+        player.addProperty("status", "unavailable");
+        player.addProperty("name", "Pankraz01");
+
+        try (MockedStatic<FabricLoader> fabric = mockStatic(FabricLoader.class)) {
+            FabricLoader loader = mock(FabricLoader.class);
+            when(loader.isModLoaded("scamscreener")).thenReturn(true);
+            fabric.when(FabricLoader::getInstance).thenReturn(loader);
+
+            List<String> lines = PlayerHud.playerContent(new PlayerHud.Target("Pankraz01", null), player, false, false)
+                    .lines().stream().map(line -> line.getString()).toList();
+
+            assertEquals(List.of("Pankraz01", "Player data unavailable"), lines);
+        }
+    }
+
+    @Test
     void showsOnlyTheUpdateTimeActuallyProvidedByTheResponse() {
         JsonObject player = new JsonObject();
         player.addProperty("fetchedAt", 1_715_478_978_620L);
