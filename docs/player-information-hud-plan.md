@@ -141,8 +141,6 @@ Wenn Spieler **mehrere benannte, speicherbare Layouts** erstellen und zwischen i
 - keine direkte Drittanbieter-Abfrage oder geheimen API-Schlüssel im Client;
 - kein eigener MarketGuard-HUD-Designer neben HudLib.
 
-## Vorübergehende Jar-in-Jar-Einbindung
+## Jar-in-Jar-Einbindung
 
-MarketGuard lädt HudLib als `maven.modrinth:dynamic-hudlib:1.2.0+<Minecraft-Version>` und bettet es mit Loom unter `META-INF/jars/` ein.
-
-Die Einbindung in `build.gradle.kts` ist bewusst als TODO markiert. Nach der Veröffentlichung wird sie durch die Modrinth-Maven-Koordinate ersetzt. Fabric API bleibt dabei eine externe Pflicht-Abhängigkeit und wird nicht eingebettet.
+MarketGuard lädt HudLib als `maven.modrinth:dynamic-hudlib:1.2.0+<Minecraft-Version>` und bettet es mit Loom unter `META-INF/jars/` ein. Fabric API bleibt eine externe Pflicht-Abhängigkeit und wird nicht eingebettet.
