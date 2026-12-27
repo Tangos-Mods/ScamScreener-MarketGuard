@@ -17,10 +17,10 @@ import java.util.regex.Pattern;
 public final class ProfileResolver {
     private static final Pattern PROFILE_PATTERN = Pattern.compile("(?i)profile\\s*:?\\s*([A-Za-z0-9_ ]+)");
     private static final Pattern PROFILE_ID_PATTERN = Pattern.compile(
-            "(?i)\\bprofile\\s+id\\s*:\\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\b"
+            "(?i)^\\s*(?:§.)*profile\\s+id\\s*:\\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\b"
     );
     private static final Pattern PROFILE_CHANGED_PATTERN = Pattern.compile(
-            "(?i)\\b(?:you are playing on profile|your profile was changed to):"
+            "(?i)^\\s*(?:§.)*(?:you are playing on profile|your profile was changed to):"
     );
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     private static volatile String currentProfileId;

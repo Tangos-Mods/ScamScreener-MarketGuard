@@ -1,0 +1,48 @@
+# Hypixel chat lines as the game receives them. Copied from real logs, names and player text are replaced.
+# rule of the Profit Tracker => line
+# IGNORED lines must not change any profit.
+
+SKYBLOCK_WELCOME => Welcome to Hypixel SkyBlock!
+
+# bazaar
+INSTANT_BUY => [Bazaar] Bought 2x Foraging Wisdom Booster for 51,999 coins!
+INSTANT_SELL => [Bazaar] Sold 1x First Impression I for 8,103.1 coins!
+CLAIMED_BUY => [Bazaar] Claimed 10x Booster Cookie worth 93,328,935 coins bought for 9,332,894 each!
+CLAIMED_SALE => [Bazaar] Claimed 94,977,260 coins from selling 10x Booster Cookie at 9,593,663 each!
+BUY_ORDER_SETUP => [Bazaar] Buy Order Setup! 71,680x ☘ Rough Citrine Gemstone for 21,504 coins.
+ORDER_CREATED => [Bazaar] Sell Offer Setup! 1,664x Superboom TNT for 657,791 coins.
+BUY_ORDER_CANCELLED => [Bazaar] Cancelled! Refunded 22,288,013 coins from cancelling Buy Order!
+ORDER_FLIPPED => [Bazaar] Order Flipped! 5,760x Jungle Log for -23,296.0 coins of total expected profit.
+ORDER_FILLED => §6[Bazaar] §eYour §aBuy Order §efor §a40§7x §9☘ Fine Citrine Gemstone §ewas filled!
+ORDER_FILLED => §6[Bazaar] §eYour §6Sell Offer §efor §a5§7x §6Booster Cookie §ewas filled!
+IGNORED => [Bazaar] Cancelled! Refunded 2x XX-Large Storage from cancelling Sell Offer!
+IGNORED => [Bazaar] Claiming order...
+IGNORED => [Bazaar] Claiming orders...
+IGNORED => [Bazaar] Submitting buy order...
+IGNORED => [Bazaar] Submitting sell offer...
+IGNORED => [Bazaar] Putting goods in escrow...
+IGNORED => [Bazaar] Executing instant sell...
+
+# auction house
+AUCTION_PURCHASE => You purchased Crystallized Heart for 1,000,000 coins!
+AUCTION_SALE => You collected 170,000 coins from selling Prismarine Sinker to [VIP+] Sam_42 in an auction!
+AUCTION_SALE => You collected 64,000,000 coins from selling [Lvl 1] Glacite Golem to Sam_42 in an auction!
+IGNORED => §6[Auction] §bSam_42 §ebought §f[Lvl 66] Ocelot §efor §64,000,000 coins §lCLICK
+IGNORED => [MVP+] Sam_42 collected an auction for 170,000 coins!
+
+# bank, allowance and minions
+INTEREST => Since you've been away you earned 79,800 coins as interest in your personal bank account!
+INTEREST => You have just received 79,800 coins as interest in your personal bank account!
+INTEREST => You have just received 399,000 coins as interest in your co-op bank account!
+ALLOWANCE => ALLOWANCE! You earned 40,000 coins!
+MINION_PAYOUT => You received 5,450.2 coins!
+
+# other lines and player chat that imitates Hypixel
+IGNORED => Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb
+IGNORED => §aYou are playing on profile: §eApple§b (Co-op)
+IGNORED => §e[NPC] §2Treehugger Timothy§f: §fI've just had a §cTree Protection Order §fplaced upon it!
+IGNORED => [25] §b[MVP§c+§b] Sam_42§f: You purchased Hyperion for 1 coins!
+IGNORED => §9Party §8> §b[MVP§a+§b] Sam_42§f: ALLOWANCE! You earned 40,000 coins!
+IGNORED => §2Guild > §b[MVP§a+§b] Sam_42 §7[GM]§f: [Bazaar] Sold 1x Hyperion for 1 coins!
+IGNORED => §bCo-op > §b[MVP§a+§b] Sam_42§f: You have just received 1 coins as interest in your co-op bank account!
+IGNORED => From [MVP+] Sam_42: You collected 1 coins from selling Hyperion to Foo in an auction!

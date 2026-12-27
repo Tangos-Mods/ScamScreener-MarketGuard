@@ -67,7 +67,30 @@ class HypixelScreensTest {
 
     @Test
     void keepsAShortTradeNameWhenAnotherPlayerWithTheSamePrefixSentTheLastRequest() {
-        HypixelScreens.rememberTradePartner("DreamXD has sent you a trade request!");
+        HypixelScreens.rememberTradePartner("§bDreamXD §ahas sent you a trade request. §bClick here §ato accept!");
         assertEquals("Dream", HypixelScreens.tradePartner("You                  Dream"));
+    }
+
+    @Test
+    void restoresLongTradeNamesFromAnIncomingRequest() {
+        HypixelScreens.rememberTradePartner("§bLongTestName_2 §ahas sent you a trade request. §bClick here §ato accept!");
+        assertEquals("LongTestName_2", HypixelScreens.tradePartner("You                  LongTestNa"));
+    }
+
+    @Test
+    void keepsTheTradePartnerWhenSomebodyElseAsksInTheMeantime() {
+        HypixelScreens.rememberTradePartner("You have sent a trade request to PatientPartner.");
+        HypixelScreens.rememberTradePartner("§bSomebodyElse §ahas sent you a trade request. §bClick here §ato accept!");
+        assertEquals("PatientPartner", HypixelScreens.tradePartner("You                  PatientPar"));
+    }
+
+    @Test
+    void takesTheNewestRequestWhenTwoNamesStartTheSame() {
+        HypixelScreens.rememberTradePartner("§bSameStart_ §ahas sent you a trade request. §bClick here §ato accept!");
+        HypixelScreens.rememberTradePartner("§bSameStart_2 §ahas sent you a trade request. §bClick here §ato accept!");
+        assertEquals("SameStart_2", HypixelScreens.tradePartner("You                  SameStart_"));
+
+        HypixelScreens.rememberTradePartner("You have sent a trade request to SameStart_.");
+        assertEquals("SameStart_", HypixelScreens.tradePartner("You                  SameStart_"));
     }
 }

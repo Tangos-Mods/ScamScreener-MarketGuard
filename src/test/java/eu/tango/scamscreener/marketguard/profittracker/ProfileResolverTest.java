@@ -29,4 +29,28 @@ class ProfileResolverTest {
 
         assertNull(ProfileResolver.resolveCurrentProfileId(null));
     }
+
+    @Test
+    void readsProfileLinesWithColourCodes() {
+        for (String line : new String[]{"§8Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb", " §r§8Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb"}) {
+            ProfileResolver.handleSystemMessage(line);
+            assertEquals("74ff3103-1a88-46d5-8841-1e2a6610d0eb", ProfileResolver.resolveCurrentProfileId(null));
+
+            ProfileResolver.handleSystemMessage("§aYour profile was changed to: §eRaspberry");
+            assertNull(ProfileResolver.resolveCurrentProfileId(null));
+        }
+    }
+
+    @Test
+    void ignoresProfileLinesInPlayerChat() {
+        ProfileResolver.handleSystemMessage("Profile ID: 74ff3103-1a88-46d5-8841-1e2a6610d0eb");
+
+        for (String sender : new String[]{"[123] [MVP+] Foo", "Party > [MVP+] Foo", "Guild > Foo [Member]", "Co-op > Foo", "§dFrom §r§b[MVP§r§c+§r§b] Foo§r§7"}) {
+            ProfileResolver.handleSystemMessage(sender + ": Profile ID: 00000000-0000-0000-0000-000000000bad");
+            ProfileResolver.handleSystemMessage(sender + ": your profile was changed to: Apple");
+            ProfileResolver.handleSystemMessage(sender + ": You are playing on profile: Apple");
+        }
+
+        assertEquals("74ff3103-1a88-46d5-8841-1e2a6610d0eb", ProfileResolver.resolveCurrentProfileId(null));
+    }
 }
