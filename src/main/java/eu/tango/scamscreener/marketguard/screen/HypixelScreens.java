@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
+import java.util.LinkedHashSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,9 +22,8 @@ public final class HypixelScreens {
     private static final Pattern OUTGOING_TRADE_REQUEST = Pattern.compile("^You have sent a trade request to ([A-Za-z0-9_]{3,16})\\.$");
     private static final Pattern INCOMING_TRADE_REQUEST = Pattern.compile("^([A-Za-z0-9_]{3,16}) has sent you a trade request\\. Click here to accept!$");
     private static final int CUT_OFF_NAME_LENGTH = 10;
-    private static final long TRADE_REQUEST_TTL_MILLIS = 30_000L;
-    private static volatile String recentTradePartner;
-    private static volatile long recentTradePartnerAt;
+    // Newest first. Every trade follows a request, so the newest name that fits is the partner.
+    private static final LinkedHashSet<String> tradeRequests = new LinkedHashSet<>();
 
     private HypixelScreens() {}
 
@@ -52,11 +52,10 @@ public final class HypixelScreens {
         if (displayedName.length() < CUT_OFF_NAME_LENGTH) {
             return displayedName;
         }
-        String fullName = recentTradePartner;
-        if (fullName != null
-                && System.currentTimeMillis() - recentTradePartnerAt <= TRADE_REQUEST_TTL_MILLIS
-                && fullName.regionMatches(true, 0, displayedName, 0, displayedName.length())) {
-            return fullName;
+        for (String name : tradeRequests) {
+            if (name.regionMatches(true, 0, displayedName, 0, displayedName.length())) {
+                return name;
+            }
         }
         String onlineName = onlinePlayerStartingWith(displayedName);
         return onlineName != null ? onlineName : displayedName;
@@ -86,11 +85,9 @@ public final class HypixelScreens {
         Matcher outgoing = OUTGOING_TRADE_REQUEST.matcher(message);
         Matcher incoming = INCOMING_TRADE_REQUEST.matcher(message);
         if (outgoing.matches()) {
-            recentTradePartner = outgoing.group(1);
-            recentTradePartnerAt = System.currentTimeMillis();
+            tradeRequests.addFirst(outgoing.group(1));
         } else if (incoming.matches()) {
-            recentTradePartner = incoming.group(1);
-            recentTradePartnerAt = System.currentTimeMillis();
+            tradeRequests.addFirst(incoming.group(1));
         }
     }
 

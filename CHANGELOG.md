@@ -1,3 +1,10 @@
+## Unreleased
+
+## Fixed
+
+- Keep the full name of the trade partner when another player sends a request in the meantime, and when the trade window opens more than 30 seconds after the request.
+- Do not warn about a filled Bazaar offer that the Profit Tracker does not remember. The line books no coins, so `Warn about unmatched profit confirmations` is only about auction sales now.
+
 ## 27.1
 
 Minecraft 26.4 support. Player-facing notes live in `MODRINTH.md`.

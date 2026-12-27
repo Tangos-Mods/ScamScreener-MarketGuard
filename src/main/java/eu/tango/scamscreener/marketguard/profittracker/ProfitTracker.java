@@ -676,19 +676,12 @@ public final class ProfitTracker {
         String itemId = BazaarData.findItemIdByName(itemName);
         synchronized (LOCK) {
             ProfileProfitState profile = state.getProfile(profileId);
-            if (profile == null) {
-                unmatched("bazaar order fill", message);
-                return true;
+            PendingBazaarOrder match = profile == null ? null : findPendingBazaarOrder(profile.pendingBazaarOrders, kind, itemId, itemName);
+            // No warning without a match: the line books no coins, and not every offer is remembered.
+            if (match != null) {
+                match.filled = true;
+                saveState();
             }
-
-            PendingBazaarOrder match = findPendingBazaarOrder(profile.pendingBazaarOrders, kind, itemId, itemName);
-            if (match == null) {
-                unmatched("bazaar order fill", message);
-                return true;
-            }
-
-            match.filled = true;
-            saveState();
         }
         return true;
     }

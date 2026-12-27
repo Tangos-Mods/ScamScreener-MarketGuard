@@ -1,10 +1,13 @@
 package eu.tango.scamscreener.marketguard.profittracker;
 
+import eu.tango.scamscreener.marketguard.MarketGuardConfig;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.MockedStatic;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -12,12 +15,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class ProfitTrackerTest {
 
     @AfterEach
     void resetTracker() {
         ProfitTracker.resetForTests();
+        MarketGuardConfig.setWarnOnUnmatchedProfitConfirmations(false);
     }
 
     @Test
@@ -614,6 +621,20 @@ class ProfitTrackerTest {
         assertTrue(receiveChat("§6[Bazaar] §eYour §6Sell Offer §efor §a5§7x §6Booster Cookie §ewas filled!"));
 
         assertTrue(ProfitTrackerStore.load(storePath).getProfile(profileId).pendingBazaarOrders.getFirst().filled);
+    }
+
+    @Test
+    void doesNotWarnAboutAFilledOfferThatIsNotRemembered(@TempDir Path tempDir) {
+        ProfitTracker.setStorePathForTests(tempDir.resolve("profit_tracker.json"));
+        ProfitTracker.setStateForTests(new ProfitTrackerState());
+        MarketGuardConfig.setWarnOnUnmatchedProfitConfirmations(true);
+        Minecraft client = mock(Minecraft.class);
+        try (MockedStatic<Minecraft> minecraft = mockStatic(Minecraft.class)) {
+            minecraft.when(Minecraft::getInstance).thenReturn(client);
+
+            assertTrue(ProfitTracker.tryHandleBazaarOrderFill("orange", "[Bazaar] Your Sell Offer for 5,760x Jungle Log was filled!"));
+        }
+        verifyNoInteractions(client);
     }
 
     @Test

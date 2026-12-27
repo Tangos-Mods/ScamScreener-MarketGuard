@@ -20,7 +20,7 @@
   "marketguard.midnightconfig.updateNotificationsEnabled": "Update-Benachrichtigungen",
   "marketguard.midnightconfig.updateNotificationsEnabled.tooltip": "Zeigt beim Beitreten eine Chat-Nachricht, wenn eine neue MarketGuard-Version auf Modrinth verfügbar ist.",
   "marketguard.midnightconfig.warnOnUnmatchedProfitConfirmations": "Vor nicht zugeordneten Gewinnbestätigungen warnen",
-  "marketguard.midnightconfig.warnOnUnmatchedProfitConfirmations.tooltip": "Zeigt eine Warnung, wenn eine Bazaar- oder Auktionsbestätigung keinem verfolgten Handel zugeordnet werden kann.",
+  "marketguard.midnightconfig.warnOnUnmatchedProfitConfirmations.tooltip": "Zeigt eine Warnung, wenn ein Auktionsverkauf keinem verfolgten Kauf zugeordnet werden kann.",
   "marketguard.profit_tracker.data": "Gespeicherte Gewinn-Tracker-Daten",
   "marketguard.profit_tracker.reset": "Zurücksetzen",
   "marketguard.profit_tracker.reset.confirm_title": "Gewinn-Tracker zurücksetzen?",
